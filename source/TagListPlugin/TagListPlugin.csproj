@@ -19,8 +19,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\vatSysToolbox\vatSysToolbox.csproj" />
-      <ProjectReference Include="..\vatSysToolbox.Hosting\vatSysToolbox.Hosting.csproj" />
+      <ProjectReference Include="..\VatSysExtensions\VatSysExtensions.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -8,11 +8,11 @@ using EurocatMenusPlugin.Views;
 using Microsoft.Extensions.DependencyInjection;
 using vatsys;
 using vatsys.Plugin;
-using vatSysToolbox;
-using vatSysToolbox.Hosting;
-using vatSysToolbox.Infrastructure;
-using vatSysToolbox.Messaging;
-using vatSysToolbox.Windows;
+using VatSysExtensions;
+using VatSysExtensions.Hosting;
+using VatSysExtensions.Infrastructure;
+using VatSysExtensions.Messaging;
+using VatSysExtensions.Windows;
 
 namespace EurocatMenusPlugin;
 
@@ -20,10 +20,10 @@ namespace EurocatMenusPlugin;
 /// Replaces the vatSys menu bar with the Eurocat menus.
 /// </summary>
 /// <remarks>
-/// Only the vatSys Plugin Host can load this plugin. vatSys cannot load it.
+/// Only the vatSys Extension Host can load this plugin. vatSys cannot load it.
 /// </remarks>
-[HostedPlugin(MailboxName, Name = Name, Developer = "Eoin Motherway")]
-public class Plugin : IHostedPlugin
+[Extension(MailboxName, Name = Name, Developer = "Eoin Motherway")]
+public class Plugin : IExtension
 {
 #if DEBUG
     /// <summary>
@@ -62,7 +62,7 @@ public class Plugin : IHostedPlugin
     // menus show.
     CallsignMenu _callsignMenu = null!;
 
-    public void ConfigurePlugin(IServiceCollection services)
+    public void ConfigureExtension(IServiceCollection services)
     {
         services
             .AddWindowManager()
@@ -277,10 +277,10 @@ public class Plugin : IHostedPlugin
         }
     }
 
-    // The plugin host loads the assembly from bytes, thus the assembly has no location. The plugin host gives the
+    // The extension host loads the assembly from bytes, thus the assembly has no location. The extension host gives the
     // path of the file.
     string GetPluginDirectory()
     {
-        return Path.GetDirectoryName(_serviceProvider.GetRequiredService<HostedPluginContext>().AssemblyPath);
+        return Path.GetDirectoryName(_serviceProvider.GetRequiredService<ExtensionContext>().AssemblyPath);
     }
 }

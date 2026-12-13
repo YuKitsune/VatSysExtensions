@@ -49,17 +49,17 @@ class Build : FalloutBuild
     [GitRepository]
     readonly GitRepository GitRepository;
 
-    // The toolbox and its companion libraries. Each name is the name of the project directory and the project.
-    static readonly string[] Libraries = ["vatSysToolbox", "vatSysToolbox.Hosting", "vatSysToolbox.MediatR"];
+    // The library and its companion libraries. Each name is the name of the project directory and the project.
+    static readonly string[] Libraries = ["VatSysExtensions", "VatSysExtensions.MediatR"];
     AbsolutePath BuildOutputDirectory => TemporaryDirectory / "build";
     AbsolutePath PackageOutputDirectory => TemporaryDirectory / "package";
 
     // The plugins. Each name is the name of the project directory, the project, and the assembly.
-    static readonly string[] Plugins = ["EurocatMenusPlugin", "TagListPlugin", "vatSysPluginHost"];
+    static readonly string[] Plugins = ["EurocatMenusPlugin", "TagListPlugin", "VatSysExtensionHost"];
 
-    // The plugins that only the vatSys Plugin Host loads. They are installed outside the vatSys plugins directory, so
-    // that vatSys does not load them and lock their files.
-    static readonly string[] HostedPlugins = ["EurocatMenusPlugin", "TagListPlugin"];
+    // The extensions. Only the vatSys Extension Host loads them. They are installed outside the vatSys plugins directory,
+    // so that vatSys does not load them and lock their files.
+    static readonly string[] Extensions = ["EurocatMenusPlugin", "TagListPlugin"];
     const string HarmonyAssemblyFileName = "0Harmony.dll";
 
     // vatSys paths
@@ -122,7 +122,7 @@ class Build : FalloutBuild
         });
 
     Target Compile => _ => _
-        .Description("Compiles the toolbox and its companion libraries")
+        .Description("Compiles VatSysExtensions and its companion libraries")
         .DependsOn(DownloadVatSys)
         .Executes(() =>
         {
@@ -148,7 +148,7 @@ class Build : FalloutBuild
         });
 
     Target Pack => _ => _
-        .Description("Creates the NuGet packages for the toolbox and its companion libraries.")
+        .Description("Creates the NuGet packages for VatSysExtensions and its companion libraries.")
         .DependsOn(DownloadVatSys)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
@@ -200,7 +200,7 @@ class Build : FalloutBuild
         });
 
     Target RepackPlugin => _ => _
-        .Description("Merges the dependencies (including the toolbox) into each plugin assembly with ILRepack.")
+        .Description("Merges the dependencies (including VatSysExtensions) into each plugin assembly with ILRepack.")
         .DependsOn(CompilePlugin)
         .Executes(() =>
         {
@@ -411,10 +411,10 @@ class Build : FalloutBuild
         return configuration == Configuration.Debug ? $"{plugin} - Debug" : plugin;
     }
 
-    // vatSys loads the plugins in Profile\Plugins. The Plugin Manager loads the hosted plugins from Profile\HostedPlugins.
+    // vatSys loads the plugins in Profile\Plugins. The Extension Manager loads the extensions from Profile\Extensions.
     static AbsolutePath GetInstallDirectory(string profileName, string plugin)
     {
-        var directoryName = HostedPlugins.Contains(plugin) ? "HostedPlugins" : "Plugins";
+        var directoryName = Extensions.Contains(plugin) ? "Extensions" : "Plugins";
         return GetVatSysProfilePath(profileName) / directoryName;
     }
 

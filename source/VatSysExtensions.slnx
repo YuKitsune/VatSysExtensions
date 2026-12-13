@@ -1,0 +1,10 @@
+﻿<Solution>
+  <Project Path="EurocatMenusPlugin\EurocatMenusPlugin.csproj" />
+  <Project Path="TagListPlugin\TagListPlugin.csproj" />
+  <Project Path="VatSysExtensionHost\VatSysExtensionHost.csproj" />
+  <Project Path="VatSysExtensions/VatSysExtensions.csproj" />
+  <Project Path="VatSysExtensions.MediatR/VatSysExtensions.MediatR.csproj" />
+  <Project Path="../build/_build.csproj">
+    <Build Project="false" />
+  </Project>
+</Solution>

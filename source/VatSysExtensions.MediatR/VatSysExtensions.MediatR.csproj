@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+
+    <Version>0.0.0</Version>
+    <Metadata Condition="'$(BuildMetadata)' != ''">+$(BuildMetadata)</Metadata>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
+    <InformationalVersion>$(Version)$(Metadata)</InformationalVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>VatSysExtensions.MediatR</PackageId>
+    <Title>vatSys Extensions MediatR</Title>
+    <Authors>Eoin Motherway</Authors>
+    <Description>Handles the messages of the vatSys Extensions messenger with MediatR.</Description>
+    <PackageTags>vatsys;vatsim;plugin;mediatr</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/YuKitsune/VatSysExtensions</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/YuKitsune/VatSysExtensions</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MediatR 13 and later need a commercial licence for some uses -->
+    <PackageReference Include="MediatR" Version="12.4.1" />
+    <PackageReference Include="Polyfill" Version="11.4.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VatSysExtensions\VatSysExtensions.csproj" />
+  </ItemGroup>
+
+</Project>

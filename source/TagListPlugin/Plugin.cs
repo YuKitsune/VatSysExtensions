@@ -8,11 +8,11 @@ using TagListPlugin.ViewModels;
 using TagListPlugin.Views;
 using vatsys;
 using vatsys.Plugin;
-using vatSysToolbox;
-using vatSysToolbox.Extensions;
-using vatSysToolbox.Hosting;
-using vatSysToolbox.Messaging;
-using vatSysToolbox.Windows;
+using VatSysExtensions;
+using VatSysExtensions.Extensions;
+using VatSysExtensions.Hosting;
+using VatSysExtensions.Messaging;
+using VatSysExtensions.Windows;
 
 namespace TagListPlugin;
 
@@ -21,10 +21,10 @@ namespace TagListPlugin;
 /// <see cref="TagListMessages"/>.
 /// </summary>
 /// <remarks>
-/// Only the vatSys Plugin Host can load this plugin. vatSys cannot load it.
+/// Only the vatSys Extension Host can load this plugin. vatSys cannot load it.
 /// </remarks>
-[HostedPlugin(MailboxName, Name = "Tag List", Developer = "Eoin Motherway")]
-public class Plugin : IHostedPlugin
+[Extension(MailboxName, Name = "Tag List", Developer = "Eoin Motherway")]
+public class Plugin : IExtension
 {
     /// <summary>
     /// The name that other plugins use to send messages to this plugin. It is also the ID of the plugin.
@@ -43,7 +43,7 @@ public class Plugin : IHostedPlugin
     WindowManager _windowManager = null!;
     ToolStripMenuItem _tagListMenuItem = null!;
 
-    public void ConfigurePlugin(IServiceCollection services)
+    public void ConfigureExtension(IServiceCollection services)
     {
         services
             .AddWindowManager()

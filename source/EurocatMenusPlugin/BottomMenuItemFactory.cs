@@ -2,8 +2,8 @@ using System.Windows.Forms;
 using EurocatMenusPlugin.Configuration;
 using EurocatMenusPlugin.ViewModels;
 using vatsys;
-using vatSysToolbox;
-using vatSysToolbox.Messaging;
+using VatSysExtensions;
+using VatSysExtensions.Messaging;
 
 namespace EurocatMenusPlugin;
 
