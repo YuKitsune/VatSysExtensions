@@ -338,7 +338,7 @@ Package: `VatSysExtensions.Hosting`
 
 vatSys loads its plugins only at startup, and it cannot unload them. An **extension** is a plugin that the [vatSys Extension Host](source/VatSysExtensionHost) loads, starts, and stops while vatSys runs. You can enable, disable, and reload an extension without a restart of vatSys. The other packages do not need extensions: you can use them in a normal `IPlugin` plugin.
 
-To use extensions, install the extension host (see [its README](source/VatSysExtensionHost)), and put each extension in `<profile>\Extensions` or in `<vatSys directory>\Extensions`.
+To use extensions, install the extension host (see [its README](source/VatSysExtensionHost)), and put each extension in a vatSys plugin directory: `<profile>\Plugins` or `<vatSys directory>\bin\Plugins`.
 
 #### The extension class
 

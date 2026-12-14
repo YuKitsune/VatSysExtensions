@@ -73,8 +73,7 @@ class Build : FalloutBuild
     // The plugins. Each name is the name of the project directory, the project, and the assembly.
     static readonly string[] Plugins = ["EurocatMenusPlugin", "TagListPlugin", "VatSysExtensionHost"];
 
-    // The plugins that are extensions. Only the vatSys Extension Host loads them, from Profile\Extensions. The other
-    // plugins go to Profile\Plugins.
+    // The plugins that are extensions. Only the vatSys Extension Host starts them.
     static readonly string[] Extensions = ["EurocatMenusPlugin", "TagListPlugin"];
 
     const string HarmonyAssemblyFileName = "0Harmony.dll";
@@ -222,7 +221,7 @@ class Build : FalloutBuild
             {
                 foreach (var configuration in new[] { Configuration.Debug, Configuration.Release })
                 {
-                    var pluginDirectory = GetInstallDirectory(ProfileName, plugin) / GetPluginDirectoryName(plugin, configuration);
+                    var pluginDirectory = GetPluginsDirectory(ProfileName) / GetPluginDirectoryName(plugin, configuration);
                     pluginDirectory.DeleteDirectory();
                     Log.Information("Plugin uninstalled from {Directory}", pluginDirectory);
                 }
@@ -239,7 +238,7 @@ class Build : FalloutBuild
             foreach (var plugin in Plugins)
             {
                 // CreateOrCleanDirectory also creates the parent directories
-                var pluginDirectory = GetInstallDirectory(ProfileName, plugin) / GetPluginDirectoryName(plugin, Configuration);
+                var pluginDirectory = GetPluginsDirectory(ProfileName) / GetPluginDirectoryName(plugin, Configuration);
                 pluginDirectory.CreateOrCleanDirectory();
                 foreach (var file in GetPluginBuildOutputDirectory(plugin).GetFiles())
                     file.CopyToDirectory(pluginDirectory, ExistsPolicy.MergeAndOverwrite);
@@ -408,11 +407,10 @@ class Build : FalloutBuild
         return configuration == Configuration.Debug ? $"{plugin} - Debug" : plugin;
     }
 
-    // vatSys loads the plugins in Profile\Plugins. The extension host loads the extensions from Profile\Extensions.
-    static AbsolutePath GetInstallDirectory(string profileName, string plugin)
+    // vatSys loads the plugins from Profile\Plugins. The extension host loads the extensions from the same directory.
+    static AbsolutePath GetPluginsDirectory(string profileName)
     {
-        var directoryName = Extensions.Contains(plugin) ? "Extensions" : "Plugins";
-        return GetVatSysProfilePath(profileName) / directoryName;
+        return GetVatSysProfilePath(profileName) / "Plugins";
     }
 
     static AbsolutePath GetVatSysProfilePath(string profileName)

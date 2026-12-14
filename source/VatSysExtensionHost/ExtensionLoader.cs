@@ -51,7 +51,7 @@ sealed class ExtensionLoader(
     public event EventHandler? Changed;
 
     /// <summary>
-    /// Loads the extensions in <c>&lt;profile&gt;\Extensions</c> and <c>&lt;vatSys directory&gt;\Extensions</c>, and
+    /// Loads the extensions in <c>&lt;profile&gt;\Plugins</c> and <c>&lt;vatSys directory&gt;\bin\Plugins</c>, and
     /// starts the versions that the profile allows, in the sequence of their dependencies. Call this method one time,
     /// after vatSys loads the profile.
     /// </summary>
@@ -64,12 +64,8 @@ sealed class ExtensionLoader(
         var profileDirectory = ProfileDirectoryResolver.TryGetProfileDirectory(out var directory) ? directory.FullName : null;
         await LoadProfileManifest(profileDirectory);
 
-        // The profile directory first, so that for two copies of the same version, the copy in the profile starts
-        var directories = new[]
-        {
-            profileDirectory is null ? null : ExtensionLocations.GetProfileDirectory(profileDirectory),
-            ExtensionLocations.GlobalDirectory
-        }.OfType<string>();
+        // The profile directories first, so that for two copies of the same version, the copy in the profile starts
+        var directories = ExtensionLocations.GetSearchDirectories(profileDirectory);
         foreach (var sourcePath in directories.SelectMany(ExtensionLocations.FindExtensions))
         {
             try

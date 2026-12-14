@@ -8,26 +8,30 @@ namespace VatSysExtensionHost;
 /// </summary>
 static class ExtensionLocations
 {
-    const string DirectoryName = "Extensions";
+    // The vatSys plugin directories. vatSys reads only the .dll files in them, thus it ignores the .vsext files. It loads the
+    // .dll files of an extension directory, and locks them.
+    const string PluginsDirectoryName = "Plugins";
 
     /// <summary>
-    /// <c>&lt;vatSys directory&gt;\Extensions</c>. The extensions in it are for all the profiles.
+    /// Gets the directories that can contain extensions, in the sequence that the extension host searches them:
+    /// <list type="number">
+    /// <item><c>&lt;profile&gt;\Plugins</c>. The extensions in it are only for that profile.</item>
+    /// <item><c>&lt;vatSys directory&gt;\bin\Plugins</c>. The extensions in it are for all the profiles.</item>
+    /// </list>
     /// </summary>
-    public static string GlobalDirectory
+    /// <param name="profileDirectory">The directory of the vatSys profile, or <c>null</c> if no profile is loaded.</param>
+    public static IReadOnlyList<string> GetSearchDirectories(string? profileDirectory)
     {
-        get
-        {
-            // vatSys.exe is in <vatSys directory>\bin
-            var binDirectory = Path.GetDirectoryName(typeof(MMI).Assembly.Location);
-            return Path.GetFullPath(Path.Combine(binDirectory, "..", DirectoryName));
-        }
-    }
+        // vatSys.exe is in <vatSys directory>\bin
+        var binDirectory = Path.GetDirectoryName(typeof(MMI).Assembly.Location);
 
-    /// <summary>
-    /// <c>&lt;profile&gt;\Extensions</c>. The extensions in it are only for that profile.
-    /// </summary>
-    /// <param name="profileDirectory">The directory of the vatSys profile.</param>
-    public static string GetProfileDirectory(string profileDirectory) => Path.Combine(profileDirectory, DirectoryName);
+        var directories = new List<string>();
+        if (profileDirectory is not null)
+            directories.Add(Path.Combine(profileDirectory, PluginsDirectoryName));
+
+        directories.Add(Path.Combine(binDirectory, PluginsDirectoryName));
+        return directories;
+    }
 
     /// <summary>
     /// The path of the cache of a type of file (for example, the extracted packages).

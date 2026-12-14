@@ -28,7 +28,7 @@ Target Install => _ => _
 | Task | Description |
 |---|---|
 | `Pack` | Makes `{id}-{version}.vsext` from the output directory. The directory must contain `extension.json`. The `extension.json` in the package gets the version that you give (a SemVer 2.0 version). The file in the output directory does not change. |
-| `Install` | Copies the extension to `<profile>\Extensions\{directoryName}`. The manifest is copied as it is, with the version that it already has. |
-| `Uninstall` | Deletes `<profile>\Extensions\{directoryName}`. |
+| `Install` | Copies the extension to `<profile>\Plugins\{directoryName}`. The manifest is copied as it is, with the version that it already has. |
+| `Uninstall` | Deletes `<profile>\Plugins\{directoryName}`. |
 
 The package does not merge the dependencies of the extension. The extension host loads the dependencies from the directory of the extension. If you want one assembly, merge the dependencies in your own build (for example, with ILRepack) before `Pack`.

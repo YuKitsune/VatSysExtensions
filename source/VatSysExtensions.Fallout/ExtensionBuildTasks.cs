@@ -72,8 +72,8 @@ public static class ExtensionBuildTasks
     }
 
     /// <summary>
-    /// Copies the extension to <c>&lt;profile&gt;\Extensions\{directoryName}</c>. The extension host loads it when
-    /// vatSys starts with the profile.
+    /// Copies the extension to <c>&lt;profile&gt;\Plugins\{directoryName}</c>. The extension host loads it when vatSys
+    /// starts with the profile.
     /// </summary>
     /// <param name="extensionDirectory">The directory that contains <c>extension.json</c> and the extension files.</param>
     /// <param name="profileName">The name of the vatSys profile.</param>
@@ -83,7 +83,7 @@ public static class ExtensionBuildTasks
     {
         ReadIdAndVersion(extensionDirectory);
 
-        var installDirectory = GetProfileExtensionsDirectory(profileName) / directoryName;
+        var installDirectory = GetProfilePluginsDirectory(profileName) / directoryName;
         installDirectory.CreateOrCleanDirectory();
         foreach (var file in extensionDirectory.GetFiles())
             file.CopyToDirectory(installDirectory, ExistsPolicy.MergeAndOverwrite);
@@ -93,11 +93,11 @@ public static class ExtensionBuildTasks
     }
 
     /// <summary>
-    /// Deletes <c>&lt;profile&gt;\Extensions\{directoryName}</c>.
+    /// Deletes <c>&lt;profile&gt;\Plugins\{directoryName}</c>.
     /// </summary>
     public static void Uninstall(string profileName, string directoryName)
     {
-        var installDirectory = GetProfileExtensionsDirectory(profileName) / directoryName;
+        var installDirectory = GetProfilePluginsDirectory(profileName) / directoryName;
         installDirectory.DeleteDirectory();
         Log.Information("Extension uninstalled from {InstallDirectory}", installDirectory);
     }
@@ -112,10 +112,10 @@ public static class ExtensionBuildTasks
     }
 
     /// <summary>
-    /// <c>Documents\vatSys Files\Profiles\{profileName}\Extensions</c>.
+    /// <c>Documents\vatSys Files\Profiles\{profileName}\Plugins</c>.
     /// </summary>
-    public static AbsolutePath GetProfileExtensionsDirectory(string profileName) =>
-        GetProfileDirectory(profileName) / "Extensions";
+    public static AbsolutePath GetProfilePluginsDirectory(string profileName) =>
+        GetProfileDirectory(profileName) / "Plugins";
 
     // Checks that the directory has a manifest with an ID and a version, so that a broken build is not installed
     static (string Id, string Version) ReadIdAndVersion(AbsolutePath extensionDirectory)

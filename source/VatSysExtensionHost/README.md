@@ -10,10 +10,13 @@ Put the extension in one of these directories:
 
 | Directory | The extension is for |
 |---|---|
-| `<profile>\Extensions` | Only that profile. |
-| `<vatSys directory>\Extensions` | All the profiles. |
+| `<profile>\Plugins` | Only that profile. |
+| `<vatSys directory>\bin\Plugins` | All the profiles. |
 
-An extension is a `.vsext` package, or a directory that contains an `extension.json` file and the extension files.
+An extension is a `.vsext` package, or a directory that contains an `extension.json` file and the extension files. The extension host searches the directories in the sequence of the table. If two directories contain the same version of an extension, the extension host uses the first one.
+
+> [!NOTE]
+> vatSys loads each `.dll` file in these directories, and locks it until vatSys closes. Use a `.vsext` package: vatSys ignores it, and the extension host can reload it. An extension directory works too, but you cannot replace its files while vatSys runs.
 
 A `.vsext` package is a zip file with `extension.json` at its root. The extension host extracts each package to `%LOCALAPPDATA%\VatSysExtensions\Packages`. It extracts the files itself, thus you do not need to unblock the files of a package that you downloaded. The extension host removes a package from this cache when no load used it for 7 days.
 
