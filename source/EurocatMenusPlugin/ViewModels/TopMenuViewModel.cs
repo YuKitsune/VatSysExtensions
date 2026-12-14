@@ -3,9 +3,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using vatsys;
-using VatSysExtensions;
-using VatSysExtensions.Infrastructure;
-using VatSysExtensions.Windows;
+using vatSysToolbox;
+using vatSysToolbox.Infrastructure;
+using vatSysToolbox.Windows;
 
 namespace EurocatMenusPlugin.ViewModels;
 

@@ -22,6 +22,7 @@ using Serilog;
     OnPushBranches = ["main"],
     OnPullRequestBranches = ["main"],
     InvokedTargets = [nameof(Compile), nameof(RepackPlugin)],
+    EnableGitHubToken = true,
     FetchDepth = 0)]
 [GitHubActions(
     "release",
@@ -49,17 +50,13 @@ class Build : FalloutBuild
     [GitRepository]
     readonly GitRepository GitRepository;
 
-    // The library and its companion libraries. Each name is the name of the project directory and the project.
-    static readonly string[] Libraries = ["VatSysExtensions", "VatSysExtensions.MediatR"];
+    // The toolbox and its companion libraries. Each name is the name of the project directory and the project.
+    static readonly string[] Libraries = ["vatSysToolbox", "vatSysToolbox.MediatR"];
     AbsolutePath BuildOutputDirectory => TemporaryDirectory / "build";
     AbsolutePath PackageOutputDirectory => TemporaryDirectory / "package";
 
     // The plugins. Each name is the name of the project directory, the project, and the assembly.
-    static readonly string[] Plugins = ["EurocatMenusPlugin", "TagListPlugin", "VatSysExtensionHost"];
-
-    // The extensions. Only the vatSys Extension Host loads them. They are installed outside the vatSys plugins directory,
-    // so that vatSys does not load them and lock their files.
-    static readonly string[] Extensions = ["EurocatMenusPlugin", "TagListPlugin"];
+    static readonly string[] Plugins = ["EurocatMenusPlugin", "TagListPlugin"];
     const string HarmonyAssemblyFileName = "0Harmony.dll";
 
     // vatSys paths
@@ -122,7 +119,7 @@ class Build : FalloutBuild
         });
 
     Target Compile => _ => _
-        .Description("Compiles VatSysExtensions and its companion libraries")
+        .Description("Compiles the toolbox and its companion libraries")
         .DependsOn(DownloadVatSys)
         .Executes(() =>
         {
@@ -148,7 +145,7 @@ class Build : FalloutBuild
         });
 
     Target Pack => _ => _
-        .Description("Creates the NuGet packages for VatSysExtensions and its companion libraries.")
+        .Description("Creates the NuGet packages for the toolbox and its companion libraries.")
         .DependsOn(DownloadVatSys)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
@@ -200,7 +197,7 @@ class Build : FalloutBuild
         });
 
     Target RepackPlugin => _ => _
-        .Description("Merges the dependencies (including VatSysExtensions) into each plugin assembly with ILRepack.")
+        .Description("Merges the dependencies (including the toolbox) into each plugin assembly with ILRepack.")
         .DependsOn(CompilePlugin)
         .Executes(() =>
         {
@@ -213,13 +210,13 @@ class Build : FalloutBuild
         .Requires(() => ProfileName)
         .Executes(() =>
         {
+            var pluginsDirectory = GetExtensionsDirectory(ProfileName);
             foreach (var plugin in Plugins)
             {
-                var installDirectory = GetInstallDirectory(ProfileName, plugin);
                 AbsolutePath[] pluginDirectories =
                 [
-                    installDirectory / GetPluginDirectoryName(plugin, Configuration.Debug),
-                    installDirectory / GetPluginDirectoryName(plugin, Configuration.Release)
+                    pluginsDirectory / GetPluginDirectoryName(plugin, Configuration.Debug),
+                    pluginsDirectory / GetPluginDirectoryName(plugin, Configuration.Release)
                 ];
 
                 foreach (var pluginDirectory in pluginDirectories)
@@ -237,10 +234,15 @@ class Build : FalloutBuild
         .DependsOn(Uninstall)
         .Executes(() =>
         {
+            var pluginsDirectory = GetExtensionsDirectory(ProfileName);
+            Log.Information("Installing plugins to {TargetDirectory}", pluginsDirectory);
+
+            if (!pluginsDirectory.Exists())
+                pluginsDirectory.CreateDirectory();
+
             foreach (var plugin in Plugins)
             {
-                // CreateOrCleanDirectory also creates the parent directories
-                var pluginDirectory = GetInstallDirectory(ProfileName, plugin) / GetPluginDirectoryName(plugin, Configuration);
+                var pluginDirectory = pluginsDirectory / GetPluginDirectoryName(plugin, Configuration);
                 pluginDirectory.CreateOrCleanDirectory();
                 foreach (var absolutePath in GetPluginBuildOutputDirectory(plugin).GetFiles())
                 {
@@ -252,7 +254,7 @@ class Build : FalloutBuild
         });
 
     Target PackagePlugin => _ => _
-        .Description("Bundles each plugin into its own zip archive.")
+        .Description("Bundles each plugin into its own .vsext extension package.")
         .DependsOn(RepackPlugin)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
@@ -403,7 +405,7 @@ class Build : FalloutBuild
 
     AbsolutePath GetPluginPackageDirectory(string plugin) => TemporaryDirectory / "package-plugin" / plugin;
 
-    AbsolutePath GetPluginZipPath(string plugin) => TemporaryDirectory / $"{plugin}.{GetSemanticVersion()}.zip";
+    AbsolutePath GetPluginZipPath(string plugin) => TemporaryDirectory / $"{plugin}.{GetSemanticVersion()}.vsext";
 
     // The Debug and the Release plugins have different directories, so that both can be installed
     static string GetPluginDirectoryName(string plugin, Configuration configuration)
@@ -411,11 +413,11 @@ class Build : FalloutBuild
         return configuration == Configuration.Debug ? $"{plugin} - Debug" : plugin;
     }
 
-    // vatSys loads the plugins in Profile\Plugins. The Extension Manager loads the extensions from Profile\Extensions.
-    static AbsolutePath GetInstallDirectory(string profileName, string plugin)
+    // The plugins are extensions. The vatSys Extension Host loads them from Profile\Extensions. vatSys does not load
+    // them, thus it does not lock their files.
+    static AbsolutePath GetExtensionsDirectory(string profileName)
     {
-        var directoryName = Extensions.Contains(plugin) ? "Extensions" : "Plugins";
-        return GetVatSysProfilePath(profileName) / directoryName;
+        return GetVatSysProfilePath(profileName) / "Extensions";
     }
 
     static AbsolutePath GetVatSysProfilePath(string profileName)

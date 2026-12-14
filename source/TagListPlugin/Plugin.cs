@@ -8,11 +8,11 @@ using TagListPlugin.ViewModels;
 using TagListPlugin.Views;
 using vatsys;
 using vatsys.Plugin;
+using vatSysToolbox;
+using vatSysToolbox.Extensions;
 using VatSysExtensions;
-using VatSysExtensions.Extensions;
-using VatSysExtensions.Hosting;
-using VatSysExtensions.Messaging;
-using VatSysExtensions.Windows;
+using vatSysToolbox.Messaging;
+using vatSysToolbox.Windows;
 
 namespace TagListPlugin;
 
@@ -23,11 +23,16 @@ namespace TagListPlugin;
 /// <remarks>
 /// Only the vatSys Extension Host can load this plugin. vatSys cannot load it.
 /// </remarks>
-[Extension(MailboxName, Name = "Tag List", Developer = "Eoin Motherway")]
 public class Plugin : IExtension
 {
+#if DEBUG
+    public const string Name = "Tag List - Debug";
+#else
+    public const string Name = "Tag List";
+#endif
+
     /// <summary>
-    /// The name that other plugins use to send messages to this plugin. It is also the ID of the plugin.
+    /// The name that other plugins use to send messages to this plugin. Keep it the same as the ID in extension.json.
     /// </summary>
     public const string MailboxName = "dev.eoinmotherway.tag-list";
 
@@ -46,6 +51,7 @@ public class Plugin : IExtension
     public void ConfigureExtension(IServiceCollection services)
     {
         services
+            .AddErrorWindow(Name)
             .AddWindowManager()
             .AddPluginMessenger(MailboxName);
     }

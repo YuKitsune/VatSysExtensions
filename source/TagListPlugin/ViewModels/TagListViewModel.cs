@@ -3,8 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using vatsys;
-using VatSysExtensions;
-using VatSysExtensions.Windows;
+using vatSysToolbox;
+using vatSysToolbox.Windows;
 
 namespace TagListPlugin.ViewModels;
 

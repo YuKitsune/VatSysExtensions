@@ -1,6 +1,6 @@
 using System.Windows.Forms;
-using VatSysExtensions.Messaging;
-using VatSysExtensions.Windows;
+using vatSysToolbox.Messaging;
+using vatSysToolbox.Windows;
 
 namespace EurocatMenusPlugin;
 

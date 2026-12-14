@@ -19,7 +19,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\VatSysExtensions\VatSysExtensions.csproj" />
+      <ProjectReference Include="..\vatSysToolbox\vatSysToolbox.csproj" />
+      <PackageReference Include="VatSysExtensions" Version="0.1.0" />
     </ItemGroup>
 
     <ItemGroup>

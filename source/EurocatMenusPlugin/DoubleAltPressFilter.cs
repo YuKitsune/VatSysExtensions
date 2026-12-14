@@ -1,5 +1,5 @@
 using System.Windows.Forms;
-using VatSysExtensions.Infrastructure;
+using vatSysToolbox.Infrastructure;
 
 namespace EurocatMenusPlugin;
 

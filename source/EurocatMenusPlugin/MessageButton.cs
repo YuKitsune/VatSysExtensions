@@ -2,8 +2,8 @@ using System.Collections;
 using System.Text;
 using System.Text.Json.Nodes;
 using EurocatMenusPlugin.Configuration;
-using VatSysExtensions;
-using VatSysExtensions.Messaging;
+using vatSysToolbox;
+using vatSysToolbox.Messaging;
 
 namespace EurocatMenusPlugin;
 

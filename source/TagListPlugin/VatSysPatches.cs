@@ -2,7 +2,7 @@ using System.Reflection;
 using CommunityToolkit.Mvvm.Messaging;
 using HarmonyLib;
 using vatsys;
-using VatSysExtensions;
+using vatSysToolbox;
 
 namespace TagListPlugin;
 

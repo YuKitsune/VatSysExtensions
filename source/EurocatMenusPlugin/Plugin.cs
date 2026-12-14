@@ -8,11 +8,11 @@ using EurocatMenusPlugin.Views;
 using Microsoft.Extensions.DependencyInjection;
 using vatsys;
 using vatsys.Plugin;
+using vatSysToolbox;
 using VatSysExtensions;
-using VatSysExtensions.Hosting;
-using VatSysExtensions.Infrastructure;
-using VatSysExtensions.Messaging;
-using VatSysExtensions.Windows;
+using vatSysToolbox.Infrastructure;
+using vatSysToolbox.Messaging;
+using vatSysToolbox.Windows;
 
 namespace EurocatMenusPlugin;
 
@@ -22,7 +22,6 @@ namespace EurocatMenusPlugin;
 /// <remarks>
 /// Only the vatSys Extension Host can load this plugin. vatSys cannot load it.
 /// </remarks>
-[Extension(MailboxName, Name = Name, Developer = "Eoin Motherway")]
 public class Plugin : IExtension
 {
 #if DEBUG
@@ -38,7 +37,7 @@ public class Plugin : IExtension
 #endif
 
     /// <summary>
-    /// The name that other plugins use to send messages to this plugin. It is also the ID of the plugin.
+    /// The name that other plugins use to send messages to this plugin. Keep it the same as the ID in extension.json.
     /// </summary>
     public const string MailboxName = "dev.eoinmotherway.eurocatmenus";
 
@@ -65,6 +64,7 @@ public class Plugin : IExtension
     public void ConfigureExtension(IServiceCollection services)
     {
         services
+            .AddErrorWindow(Name)
             .AddWindowManager()
             .AddPluginMessenger(MailboxName);
     }

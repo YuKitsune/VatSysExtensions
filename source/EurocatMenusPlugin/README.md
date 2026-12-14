@@ -3,10 +3,10 @@
 > [!NOTE]
 > Even though the development of this plugin was inspired by real ATM systems such as those from Thales Group, the plugin is absolutely NOT affiliated with or endorsed by said company. The plugin and all associated files shall be used solely for the purpose of simulation on the VATSIM network.
 
-## Extension Host
+## Extension
 
-Only the [vatSys Extension Host](../VatSysExtensionHost) can load this plugin. vatSys cannot load it. `Plugin` does the work. When the plugin stops, the vatSys menu bar shows again.
+This plugin is a vatSys extension. Only the [vatSys Extension Host](https://github.com/YuKitsune/VatSysExtensions) can load it, and it can start and stop while vatSys runs. vatSys cannot load it.
 
-To use the plugin, open the Extension Manager, click **Add Plugin**, select the plugin assembly, and click **Start**.
+To install it, put the build output (the directory with `extension.json`) or the `.vsext` package in `<profile>\Extensions`. The `Install` build target does this. The extension host starts the extension when vatSys starts. To start, stop, or reload it, open the Extension Manager from the vatSys **Tools** menu.
 
-The `Install` build target puts the plugin in `Profile\Extensions`, and not in `Profile\Plugins`, so that vatSys does not lock its files.
+When the extension stops, the vatSys menu bar shows again.

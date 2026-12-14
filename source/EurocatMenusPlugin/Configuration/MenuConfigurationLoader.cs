@@ -1,5 +1,5 @@
 using System.IO;
-using VatSysExtensions.Configuration;
+using vatSysToolbox.Configuration;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 

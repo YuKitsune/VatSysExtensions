@@ -1,4 +1,4 @@
 {
   "$schema": "build.schema.json",
-  "Solution": "source/VatSysExtensions.slnx"
+  "Solution": "source/vatSysToolbox.slnx"
 }

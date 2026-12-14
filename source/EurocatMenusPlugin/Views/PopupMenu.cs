@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using VatSysExtensions.Controls;
+using vatSysToolbox.Controls;
 
 namespace EurocatMenusPlugin.Views;
 

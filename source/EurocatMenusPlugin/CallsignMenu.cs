@@ -1,7 +1,7 @@
 using System.Windows.Input;
 using EurocatMenusPlugin.Views;
 using vatsys;
-using VatSysExtensions;
+using vatSysToolbox;
 
 namespace EurocatMenusPlugin;
 

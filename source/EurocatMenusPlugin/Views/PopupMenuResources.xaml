@@ -1,13 +1,13 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions"
-    xmlns:controls="clr-namespace:VatSysExtensions.Controls;assembly=VatSysExtensions">
+    xmlns:toolbox="clr-namespace:vatSysToolbox;assembly=vatSysToolbox"
+    xmlns:controls="clr-namespace:vatSysToolbox.Controls;assembly=vatSysToolbox">
 
     <!-- The styles of the popup menus. PopupMenu adds this dictionary to each menu. -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="/VatSysExtensions;component/Styles.xaml" />
+        <ResourceDictionary Source="/vatSysToolbox;component/Styles.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!-- The background of a menu or a submenu. The menu has no border, so the buttons fill it. -->

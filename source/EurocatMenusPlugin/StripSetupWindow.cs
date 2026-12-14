@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
-using VatSysExtensions.Messaging;
-using VatSysExtensions.Windows;
+using vatSysToolbox.Messaging;
+using vatSysToolbox.Windows;
 
 namespace EurocatMenusPlugin;
 

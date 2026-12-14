@@ -1,21 +1,20 @@
 <h1 align="center">
-  vatSys Extensions
+  vatSys Toolbox
 </h1>
 
 <h3 align="center">
   A class library that makes it easier to develop vatSys plugins.
 
-  [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/yukitsune/VatSysExtensions/build.yml?branch=main)](https://github.com/YuKitsune/VatSysExtensions/actions/workflows/build.yml)
-  [![License](https://img.shields.io/github/license/YuKitsune/VatSysExtensions)](https://github.com/YuKitsune/VatSysExtensions/blob/main/LICENSE)
-  [![Latest Release](https://img.shields.io/github/v/release/YuKitsune/VatSysExtensions?include_prereleases)](https://github.com/YuKitsune/VatSysExtensions/releases)
+  [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/yukitsune/vatSysToolbox/build.yml?branch=main)](https://github.com/YuKitsune/vatSysToolbox/actions/workflows/build.yml)
+  [![License](https://img.shields.io/github/license/YuKitsune/vatSysToolbox)](https://github.com/YuKitsune/vatSysToolbox/blob/main/LICENSE)
+  [![Latest Release](https://img.shields.io/github/v/release/YuKitsune/vatSysToolbox?include_prereleases)](https://github.com/YuKitsune/vatSysToolbox/releases)
   [![built with Fallout](https://img.shields.io/badge/built%20with-Fallout-F5C800?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTIiIGZpbGw9IiNGNUM4MDAiLz48ZyBmaWxsPSIjMTExIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzLjEiLz48cGF0aCBkPSJNOS45OSA5LjAyQTMuNiAzLjYgMCAwIDEgMTQuMDEgOS4wMkwxOC40OSAyLjM4QTExLjYgMTEuNiAwIDAgMCA1LjUxIDIuMzhaTTE1LjU5IDExLjc1QTMuNiAzLjYgMCAwIDEgMTMuNTggMTUuMjRMMTcuMDkgMjIuNDNBMTEuNiAxMS42IDAgMCAwIDIzLjU3IDExLjE5Wk0xMC40MiAxNS4yNEEzLjYgMy42IDAgMCAxIDguNDEgMTEuNzVMMC40MyAxMS4xOUExMS42IDExLjYgMCAwIDAgNi45MSAyMi40M1oiLz48L2c%2BPC9zdmc%2B)](https://github.com/Fallout-build/Fallout)
 </h3>
 
 ## Overview
 
-vatSys Extensions contains the code that many vatSys plugins need. It has these features:
+vatSys Toolbox contains the code that many vatSys plugins need. It has these features:
 
-- **[Extensions](#extensions):** Start and stop your plugin while vatSys runs, with the vatSys Extension Host.
 - **[Error reporting](#error-reporting):** Write errors to the log, and show them in the vatSys error window.
 - **[Clock](#clock):** Get the current time from a clock that you can replace in tests.
 - **[Windows](#windows):** Show WPF views in native vatSys windows.
@@ -27,11 +26,11 @@ vatSys Extensions contains the code that many vatSys plugins need. It has these 
 
 Integrations:
 
-- **[MediatR](#mediatr):** Handle the messages from other plugins with MediatR (in the `VatSysExtensions.MediatR` package).
+- **[MediatR](#mediatr):** Handle the messages from other plugins with MediatR (in the `vatSysToolbox.MediatR` package).
 
 ## Installation
 
-VatSysExtensions is available from the GitHub Packages NuGet feed.
+The toolbox is available from the GitHub Packages NuGet feed.
 
 1. Make a GitHub personal access token (classic) with the `read:packages` scope.
 2. Add the feed to the `nuget.config` file of your plugin:
@@ -54,13 +53,13 @@ VatSysExtensions is available from the GitHub Packages NuGet feed.
 3. Add the package to your plugin project:
 
     ```shell
-    dotnet add package VatSysExtensions
+    dotnet add package vatSysToolbox
     ```
 
-VatSysExtensions targets .NET Framework 4.7.2, and it references `vatSys.exe`. Set the `VatSysPath` MSBuild property to the vatSys installation directory if vatSys is not installed in the default location.
+The toolbox targets .NET Framework 4.7.2, and it references `vatSys.exe`. Set the `VatSysPath` MSBuild property to the vatSys installation directory if vatSys is not installed in the default location.
 
 > [!IMPORTANT]
-> Merge VatSysExtensions into your plugin assembly (for example, with ILRepack). Other plugins can use different versions of VatSysExtensions. If you do not merge VatSysExtensions, vatSys can load the incorrect version.
+> Merge the toolbox into your plugin assembly (for example, with ILRepack). Other plugins can use different versions of the toolbox. If you do not merge the toolbox, vatSys can load the incorrect version.
 
 ## Service collection
 
@@ -81,46 +80,6 @@ If you do not register an error window, the other features do not show their err
 ## Features
 
 In the larger features, **Usage** tells you how to use the feature, and **Notes** has the details that you need only sometimes.
-
-### Extensions
-
-An extension is a plugin that the [vatSys Extension Host](source/VatSysExtensionHost) can load, start, and stop while vatSys runs. Use an extension, and not an `IPlugin`, for all new plugins.
-
-Implement `IExtension`, and mark the class with `ExtensionAttribute`. The class must have a public constructor that has no parameters. The Extension Manager shows `Name` and `Developer`. If there is no `Name`, it shows the ID.
-
-```csharp
-[Extension("dev.example.my-extension", Name = "My Extension", Developer = "Example Developer")]
-public class MyExtension : IExtension
-{
-    public void ConfigureExtension(IServiceCollection services)
-    {
-        services
-            .AddWindowManager()
-            .AddPluginMessenger("dev.example.my-extension");
-    }
-
-    public Task StartAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken) { ... }
-
-    public Task StopAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken) { ... }
-}
-```
-
-Each start uses a new instance of the class and a new service collection. The service collection already contains:
-
-- The logging services. The logs show in the Extension Manager.
-- `IErrorWindow`, with the extension ID as the name.
-- `ExtensionContext`, which gives the extension ID and the path of the extension assembly.
-
-The extension host calls `ConfigureExtension`, then `StartAsync`, and then `StopAsync`. After the stop, it disposes the service provider. It calls all the methods on the UI thread.
-
-`StopAsync` must undo all that `StartAsync` did. For example, close the windows, remove the menu items, remove the Harmony patches, and unsubscribe from the static events (such as `MMI.SelectedTrackChanged` and `Application.Idle`). If it does not, the old build continues to run at the same time as the new build.
-
-#### Notes
-
-- .NET Framework cannot unload an assembly. The extension host loads the assemblies from bytes, so that the files are not locked. The assemblies stay in memory until vatSys closes. Thus, each load uses more memory.
-- An assembly that is loaded from bytes has no location. Use `ExtensionContext.AssemblyPath`, and not `Assembly.Location`. `ConfigurationLocator` uses `Assembly.Location`, thus it does not work in an extension.
-- The extension host finds the types by their full names. Do not rename the VatSysExtensions namespaces when you merge VatSysExtensions into your extension.
-- When vatSys closes, the extension host calls `StopAsync`, but it does not wait for it.
 
 ### Error window
 
@@ -181,7 +140,7 @@ Add the styles to the resources of your view:
 
 ```xml
 <UserControl.Resources>
-    <ResourceDictionary Source="/VatSysExtensions;component/Styles.xaml" />
+    <ResourceDictionary Source="/vatSysToolbox;component/Styles.xaml" />
 </UserControl.Resources>
 ```
 
@@ -296,7 +255,7 @@ Other plugins use the mailbox name of your plugin to send messages to it. Use a 
 
 Use a reverse domain name as the prefix of each message type (for example, `dev.example.my-plugin.sequence-updated`). This prevents conflicts between plugins.
 
-The message data is bytes. Each message has a content type, so plugins can use different formats. VatSysExtensions contains `JsonMessageSerializer`. To use a different format (for example, MessagePack), implement `IMessageSerializer`. If a handler accepts more than one format, give all the serializers to `Deserialize`:
+The message data is bytes. Each message has a content type, so plugins can use different formats. The toolbox contains `JsonMessageSerializer`. To use a different format (for example, MessagePack), implement `IMessageSerializer`. If a handler accepts more than one format, give all the serializers to `Deserialize`:
 
 ```csharp
 var sequence = message.Deserialize<Sequence>(json, messagePack);
@@ -342,7 +301,7 @@ The two kinds of messages have different properties:
 | Delivery | The message goes into a queue. A background thread handles it later. | The messenger usually calls the handlers immediately, on the same thread. |
 | Contract | The message type and the payload are a public contract. Other plugins can depend on them. | You can change the messages at any time. |
 
-VatSysExtensions does not contain an internal messenger. Use the messenger that you prefer. We recommend `WeakReferenceMessenger` from the [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/messenger) package. You can also use MediatR notifications, or .NET events.
+The toolbox does not contain an internal messenger. Use the messenger that you prefer. We recommend `WeakReferenceMessenger` from the [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/messenger) package. You can also use MediatR notifications, or .NET events.
 
 ```csharp
 // A message inside the plugin
@@ -380,10 +339,10 @@ WPF content in vatSys has the correct scale only if Windows runs vatSys as a DPI
 
 ### MediatR
 
-The `VatSysExtensions.MediatR` package sends the messages and the requests from other plugins to MediatR handlers. Add the package to your plugin project:
+The `vatSysToolbox.MediatR` package sends the messages and the requests from other plugins to MediatR handlers. Add the package to your plugin project:
 
 ```shell
-dotnet add package VatSysExtensions.MediatR
+dotnet add package vatSysToolbox.MediatR
 ```
 
 The package uses MediatR 12. Merge MediatR into your plugin assembly too.

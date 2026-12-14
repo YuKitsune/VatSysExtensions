@@ -3,7 +3,7 @@
 > [!NOTE]
 > Even though the development of this plugin was inspired by real ATM systems such as those from Thales Group, the plugin is absolutely NOT affiliated with or endorsed by said company. The plugin and all associated files shall be used solely for the purpose of simulation on the VATSIM network.
 
-A simple example plugin that uses vatSys Extensions.
+A simple example plugin that uses vatSys Toolbox.
 
 The Tag List shows the quick tags in vatSys. Each strip shows the aircraft ID (ACID), the SSR code, and the Mode C level of the quick tag. The list changes when vatSys adds, edits, or removes a quick tag.
 
@@ -38,10 +38,8 @@ The plugin sends these messages to all plugins:
 | `dev.eoinmotherway.tag-list.opened` | The Tag List is shown. |
 | `dev.eoinmotherway.tag-list.closed` | The Tag List is hidden. |
 
-## Extension Host
+## Extension
 
-Only the [vatSys Extension Host](../VatSysExtensionHost) can load this plugin. vatSys cannot load it. `Plugin` does the work.
+This plugin is a vatSys extension. Only the [vatSys Extension Host](https://github.com/YuKitsune/VatSysExtensions) can load it, and it can start and stop while vatSys runs. vatSys cannot load it.
 
-To use the plugin, open the Extension Manager, click **Add Plugin**, select the plugin assembly, and click **Start**.
-
-The `Install` build target puts the plugin in `Profile\Extensions`, and not in `Profile\Plugins`, so that vatSys does not lock its files.
+To install it, put the build output (the directory with `extension.json`) or the `.vsext` package in `<profile>\Extensions`. The `Install` build target does this. The extension host starts the extension when vatSys starts. To start, stop, or reload it, open the Extension Manager from the vatSys **Tools** menu.
