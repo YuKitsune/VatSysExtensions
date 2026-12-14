@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>VatSysExtensions.Fallout</PackageId>
     <Title>vatSys Extensions Fallout</Title>
-    <Description>Fallout build tasks that merge, package, and install vatSys extensions.</Description>
+    <Description>Fallout build tasks that package and install vatSys extensions.</Description>
     <PackageTags>vatsys;vatsim;plugin;fallout;build</PackageTags>
   </PropertyGroup>
 

@@ -11,6 +11,7 @@ using Fallout.Common.IO;
 using Fallout.Common.Tools.DotNet;
 using Fallout.Common.Tools.Git;
 using Fallout.Common.Tools.GitHub;
+using Fallout.Common.Tools.ILRepack;
 using Octokit;
 using Serilog;
 using VatSysExtensions.Fallout;
@@ -75,6 +76,8 @@ class Build : FalloutBuild
     // The plugins that are extensions. Only the vatSys Extension Host loads them, from Profile\Extensions. The other
     // plugins go to Profile\Plugins.
     static readonly string[] Extensions = ["EurocatMenusPlugin", "TagListPlugin"];
+
+    const string HarmonyAssemblyFileName = "0Harmony.dll";
 
     // The extension packages and the plugin zip files that the release uploads
     AbsolutePath PluginArtifactsDirectory => TemporaryDirectory / "plugin-artifacts";
@@ -207,7 +210,7 @@ class Build : FalloutBuild
         .Executes(() =>
         {
             foreach (var plugin in Plugins)
-                ExtensionBuildTasks.Repack(GetPluginBuildOutputDirectory(plugin), $"{plugin}.dll");
+                RepackPluginAssembly(plugin);
         });
 
     Target Uninstall => _ => _
@@ -354,6 +357,42 @@ class Build : FalloutBuild
                 Log.Information("Plugin asset uploaded: {AssetUrl}", artifact.BrowserDownloadUrl);
             }
         });
+
+    // Merges the dependencies of the plugin into the plugin assembly, and deletes the merged files. Harmony stays a separate
+    // file, because the copies of Harmony share their state through it.
+    void RepackPluginAssembly(string plugin)
+    {
+        var outputDirectory = GetPluginBuildOutputDirectory(plugin);
+        var mainAssembly = outputDirectory / $"{plugin}.dll";
+        if (!mainAssembly.FileExists())
+            throw new Exception($"Main assembly not found: {mainAssembly}");
+
+        var assembliesToMerge = outputDirectory
+            .GlobFiles("*.dll")
+            .Where(a => a != mainAssembly && a.Name != HarmonyAssemblyFileName)
+            .ToArray();
+
+        if (assembliesToMerge.Length == 0)
+        {
+            Log.Information("No assemblies to merge into {MainAssembly}", mainAssembly);
+            return;
+        }
+
+        Log.Information("Merging {Count} assemblies into {MainAssembly}", assembliesToMerge.Length, mainAssembly);
+        foreach (var assembly in assembliesToMerge)
+            Log.Information("  - {Assembly}", assembly.Name);
+
+        // Do not internalize: the extension host finds the VatSysExtensions types by their public full names
+        ILRepackTasks.ILRepack(new ILRepackSettings()
+            .SetAssemblies([mainAssembly.ToString(), ..assembliesToMerge.Select(a => a.ToString())])
+            .SetInternalize(false)
+            .SetParallel(true)
+            .SetOutput(mainAssembly.ToString())
+            .SetLib(outputDirectory.ToString()));
+
+        foreach (var assembly in assembliesToMerge)
+            assembly.DeleteFile();
+    }
 
     // Each plugin has its own directories, so that each plugin has its own binary and zip archive
     AbsolutePath GetPluginBuildOutputDirectory(string plugin) => TemporaryDirectory / "build-plugin" / plugin;

@@ -4,66 +4,17 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Fallout.Common.IO;
-using Fallout.Common.Tools.ILRepack;
 using Serilog;
 
 namespace VatSysExtensions.Fallout;
 
 /// <summary>
-/// Build tasks for vatSys extensions: merge the dependencies, make the <c>.vsext</c> package, and install the extension
-/// to a vatSys profile.
+/// Build tasks for vatSys extensions: make the <c>.vsext</c> package, and install the extension to a vatSys profile.
 /// </summary>
 public static class ExtensionBuildTasks
 {
     public const string ManifestFileName = "extension.json";
     public const string PackageExtension = ".vsext";
-
-    // Harmony stays a separate file, because the copies of Harmony share their state through it
-    static readonly string[] DefaultSeparateAssemblies = ["0Harmony.dll"];
-
-    /// <summary>
-    /// Merges the dependencies in the output directory into the main assembly with ILRepack, and deletes the merged files.
-    /// </summary>
-    /// <remarks>
-    /// The build project must download the ILRepack tool. Add <c>&lt;PackageDownload Include="ILRepack" Version="[2.0.44]" /&gt;</c>
-    /// to the build project.
-    /// </remarks>
-    /// <param name="outputDirectory">The build output directory of the extension or the plugin.</param>
-    /// <param name="mainAssemblyName">The file name of the main assembly (for example, <c>MyExtension.dll</c>).</param>
-    /// <param name="separateAssemblies">The file names of the assemblies that stay separate. The default is Harmony.</param>
-    public static void Repack(AbsolutePath outputDirectory, string mainAssemblyName, IEnumerable<string>? separateAssemblies = null)
-    {
-        var mainAssembly = outputDirectory / mainAssemblyName;
-        if (!mainAssembly.FileExists())
-            throw new FileNotFoundException($"Cannot find the main assembly {mainAssembly}");
-
-        var separate = new HashSet<string>(separateAssemblies ?? DefaultSeparateAssemblies, StringComparer.OrdinalIgnoreCase);
-        var assembliesToMerge = outputDirectory
-            .GlobFiles("*.dll")
-            .Where(a => a != mainAssembly && !separate.Contains(a.Name))
-            .ToArray();
-
-        if (assembliesToMerge.Length == 0)
-        {
-            Log.Information("No assemblies to merge into {MainAssembly}", mainAssembly);
-            return;
-        }
-
-        Log.Information("Merging {Count} assemblies into {MainAssembly}", assembliesToMerge.Length, mainAssembly);
-        foreach (var assembly in assembliesToMerge)
-            Log.Information("  - {Assembly}", assembly.Name);
-
-        // Do not internalize: the extension host finds the VatSysExtensions types by their public full names
-        ILRepackTasks.ILRepack(new ILRepackSettings()
-            .SetAssemblies([mainAssembly.ToString(), ..assembliesToMerge.Select(a => a.ToString())])
-            .SetInternalize(false)
-            .SetParallel(true)
-            .SetOutput(mainAssembly.ToString())
-            .SetLib(outputDirectory.ToString()));
-
-        foreach (var assembly in assembliesToMerge)
-            assembly.DeleteFile();
-    }
 
     /// <summary>
     /// Makes the <c>.vsext</c> package of an extension. The package contains all the files in the directory, with

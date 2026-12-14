@@ -22,7 +22,7 @@ vatSys Extensions contains the code that many vatSys plugins need. It is a set o
 | `VatSysExtensions.Messaging` | [Messages between plugins](#messages-between-plugins) in the same vatSys process. | `.Core` |
 | `VatSysExtensions.Messaging.MediatR` | Handle the messages from other plugins with [MediatR](#mediatr). | `.Messaging` |
 | `VatSysExtensions.Hosting` | [Extensions](#extensions): plugins that the vatSys Extension Host starts and stops while vatSys runs. | — |
-| `VatSysExtensions.Fallout` | [Fallout](https://github.com/Fallout-build/Fallout) build tasks that merge, package, and install an extension. See [the package](source/VatSysExtensions.Fallout). | — |
+| `VatSysExtensions.Fallout` | [Fallout](https://github.com/Fallout-build/Fallout) build tasks that package and install an extension. See [the package](source/VatSysExtensions.Fallout). | — |
 
 The repository also contains the [vatSys Extension Host](source/VatSysExtensionHost), the vatSys plugin that loads the extensions, and two example extensions: the [Tag List](source/TagListPlugin) and the [Eurocat Menus](source/EurocatMenusPlugin).
 
@@ -407,9 +407,9 @@ When the project builds, the `VatSysExtensions.Hosting` package copies `extensio
 
 An extension is a directory that contains `extension.json` and the extension files, or a `.vsext` package. A `.vsext` package is a zip file of that directory, with `extension.json` at its root.
 
-Merge the dependencies of the extension (including the VatSysExtensions packages) into the extension assembly, for example with ILRepack. Other extensions can use different versions of the same dependencies. Keep Harmony (`0Harmony.dll`) as a separate file.
+Put the dependencies of the extension in the same directory as the extension assembly. The extension host loads them from that directory, and other extensions can use different versions of the same dependencies. You can also merge the dependencies into the extension assembly (for example, with ILRepack). If you merge them, keep Harmony (`0Harmony.dll`) as a separate file.
 
-The [`VatSysExtensions.Fallout`](source/VatSysExtensions.Fallout) package has build tasks that merge the dependencies, make the `.vsext` package, and install the extension to a profile.
+The [`VatSysExtensions.Fallout`](source/VatSysExtensions.Fallout) package has build tasks that make the `.vsext` package, and install the extension to a profile.
 
 #### Notes
 
