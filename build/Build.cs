@@ -22,7 +22,6 @@ using Serilog;
     OnPushBranches = ["main"],
     OnPullRequestBranches = ["main"],
     InvokedTargets = [nameof(Compile), nameof(RepackPlugin)],
-    EnableGitHubToken = true,
     FetchDepth = 0)]
 [GitHubActions(
     "release",

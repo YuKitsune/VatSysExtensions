@@ -47,5 +47,3 @@ jobs:
         run: dotnet tool restore
       - name: 'Run: Compile, RepackPlugin'
         run: dotnet fallout Compile RepackPlugin
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
