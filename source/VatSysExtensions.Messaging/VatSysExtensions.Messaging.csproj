@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <PackageId>VatSysExtensions.Messaging</PackageId>
+    <Title>vatSys Extensions Messaging</Title>
+    <Description>Sends messages, requests, and broadcasts between vatSys plugins in the same vatSys process.</Description>
+    <PackageTags>vatsys;vatsim;plugin;messaging</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Polyfill" Version="11.4.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="System.Text.Json" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VatSysExtensions.Core\VatSysExtensions.Core.csproj" />
+  </ItemGroup>
+
+</Project>

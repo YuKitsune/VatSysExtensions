@@ -3,7 +3,7 @@ using System.Windows.Forms;
 using CommunityToolkit.Mvvm.Messaging;
 using HarmonyLib;
 using vatsys;
-using vatSysToolbox;
+using VatSysExtensions;
 
 namespace EurocatMenusPlugin;
 

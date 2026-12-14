@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:EurocatMenusPlugin.Views"
              xmlns:viewModels="clr-namespace:EurocatMenusPlugin.ViewModels"
-             xmlns:toolbox="clr-namespace:vatSysToolbox;assembly=vatSysToolbox"
+             xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              xmlns:system="clr-namespace:System;assembly=mscorlib"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:BottomMenuViewModel}"
@@ -15,7 +15,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/vatSysToolbox;component/Styles.xaml" />
+                <ResourceDictionary Source="/VatSysExtensions.Wpf;component/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!--

@@ -1,0 +1,18 @@
+<Project>
+
+  <!--
+    Writes the extension.json file of the project to the output directory. The $version$ token becomes the version of
+    the build, so that the manifest and the assembly have the same version.
+  -->
+  <Target Name="WriteExtensionManifest" AfterTargets="Build" Condition="Exists('$(MSBuildProjectDirectory)\extension.json')">
+    <PropertyGroup>
+      <ExtensionManifestText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\extension.json').Replace('$version$', '$(Version)'))</ExtensionManifestText>
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(OutDir)extension.json"
+                      Lines="$([MSBuild]::Escape('$(ExtensionManifestText)'))"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+  </Target>
+
+</Project>

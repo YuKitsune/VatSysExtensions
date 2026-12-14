@@ -6,7 +6,7 @@
              xmlns:local="clr-namespace:EurocatMenusPlugin.Views"
              xmlns:viewModels="clr-namespace:EurocatMenusPlugin.ViewModels"
              xmlns:sys="clr-namespace:System;assembly=mscorlib"
-             xmlns:toolbox="clr-namespace:vatSysToolbox;assembly=vatSysToolbox"
+             xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:TopMenuViewModel}"
              Height="96"
@@ -15,7 +15,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/vatSysToolbox;component/Styles.xaml" />
+                <ResourceDictionary Source="/VatSysExtensions.Wpf;component/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <Thickness x:Key="ItemMargin">2</Thickness>

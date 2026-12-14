@@ -19,8 +19,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\vatSysToolbox\vatSysToolbox.csproj" />
-      <PackageReference Include="VatSysExtensions" Version="0.1.0" />
+      <ProjectReference Include="..\VatSysExtensions.Core\VatSysExtensions.Core.csproj" />
+      <ProjectReference Include="..\VatSysExtensions.Hosting\VatSysExtensions.Hosting.csproj" />
+      <ProjectReference Include="..\VatSysExtensions.Messaging\VatSysExtensions.Messaging.csproj" />
+      <ProjectReference Include="..\VatSysExtensions.Wpf\VatSysExtensions.Wpf.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -46,5 +48,8 @@
         <Reference Include="WindowsBase" />
         <Reference Include="WindowsFormsIntegration" />
     </ItemGroup>
+
+    <!-- A project reference does not import the targets of a package. This writes extension.json to the output directory. -->
+    <Import Project="..\VatSysExtensions.Hosting\build\VatSysExtensions.Hosting.targets" />
 
 </Project>

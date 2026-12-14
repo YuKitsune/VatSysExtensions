@@ -8,11 +8,11 @@ using EurocatMenusPlugin.Views;
 using Microsoft.Extensions.DependencyInjection;
 using vatsys;
 using vatsys.Plugin;
-using vatSysToolbox;
 using VatSysExtensions;
-using vatSysToolbox.Infrastructure;
-using vatSysToolbox.Messaging;
-using vatSysToolbox.Windows;
+using VatSysExtensions.Hosting;
+using VatSysExtensions.Infrastructure;
+using VatSysExtensions.Messaging;
+using VatSysExtensions.Windows;
 
 namespace EurocatMenusPlugin;
 

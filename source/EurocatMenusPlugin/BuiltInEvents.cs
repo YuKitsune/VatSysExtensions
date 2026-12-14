@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using vatsys;
-using vatSysToolbox.Windows;
+using VatSysExtensions.Windows;
 
 namespace EurocatMenusPlugin;
 

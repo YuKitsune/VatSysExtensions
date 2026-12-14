@@ -1,7 +1,7 @@
 using System.Windows.Forms;
 using CommunityToolkit.Mvvm.Messaging;
-using vatSysToolbox.Messaging;
-using vatSysToolbox.Windows;
+using VatSysExtensions.Messaging;
+using VatSysExtensions.Windows;
 
 namespace EurocatMenusPlugin.Shims;
 

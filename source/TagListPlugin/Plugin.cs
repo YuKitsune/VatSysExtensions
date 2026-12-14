@@ -8,11 +8,10 @@ using TagListPlugin.ViewModels;
 using TagListPlugin.Views;
 using vatsys;
 using vatsys.Plugin;
-using vatSysToolbox;
-using vatSysToolbox.Extensions;
 using VatSysExtensions;
-using vatSysToolbox.Messaging;
-using vatSysToolbox.Windows;
+using VatSysExtensions.Hosting;
+using VatSysExtensions.Messaging;
+using VatSysExtensions.Windows;
 
 namespace TagListPlugin;
 

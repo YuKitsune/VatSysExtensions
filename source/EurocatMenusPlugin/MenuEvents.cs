@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using vatSysToolbox;
-using vatSysToolbox.Messaging;
-using vatSysToolbox.Windows;
+using VatSysExtensions;
+using VatSysExtensions.Messaging;
+using VatSysExtensions.Windows;
 
 namespace EurocatMenusPlugin;
 

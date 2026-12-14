@@ -11,9 +11,9 @@ using Fallout.Common.IO;
 using Fallout.Common.Tools.DotNet;
 using Fallout.Common.Tools.Git;
 using Fallout.Common.Tools.GitHub;
-using Fallout.Common.Tools.ILRepack;
 using Octokit;
 using Serilog;
+using VatSysExtensions.Fallout;
 
 [SupportedOSPlatform("Windows")]
 [GitHubActions(
@@ -47,20 +47,37 @@ class Build : FalloutBuild
     [Secret]
     readonly string NuGetApiKey;
 
-    [Parameter("Name of the vatSys profile to install the plugin to")]
+    [Parameter("Name of the vatSys profile to install the plugins and the extensions to")]
     readonly string ProfileName;
 
     [GitRepository]
     readonly GitRepository GitRepository;
 
-    // The toolbox and its companion libraries. Each name is the name of the project directory and the project.
-    static readonly string[] Libraries = ["vatSysToolbox", "vatSysToolbox.MediatR"];
+    // The NuGet packages. Each name is the name of the project directory and the project.
+    static readonly string[] Libraries =
+    [
+        "VatSysExtensions.Core",
+        "VatSysExtensions.Hosting",
+        "VatSysExtensions.Messaging",
+        "VatSysExtensions.Messaging.MediatR",
+        "VatSysExtensions.Wpf"
+    ];
+
+    // The NuGet packages for build projects. They target the build framework, thus they are packed, but not compiled
+    // with the other libraries into the same output directory.
+    static readonly string[] BuildLibraries = ["VatSysExtensions.Fallout"];
     AbsolutePath BuildOutputDirectory => TemporaryDirectory / "build";
     AbsolutePath PackageOutputDirectory => TemporaryDirectory / "package";
 
     // The plugins. Each name is the name of the project directory, the project, and the assembly.
-    static readonly string[] Plugins = ["EurocatMenusPlugin", "TagListPlugin"];
-    const string HarmonyAssemblyFileName = "0Harmony.dll";
+    static readonly string[] Plugins = ["EurocatMenusPlugin", "TagListPlugin", "VatSysExtensionHost"];
+
+    // The plugins that are extensions. Only the vatSys Extension Host loads them, from Profile\Extensions. The other
+    // plugins go to Profile\Plugins.
+    static readonly string[] Extensions = ["EurocatMenusPlugin", "TagListPlugin"];
+
+    // The extension packages and the plugin zip files that the release uploads
+    AbsolutePath PluginArtifactsDirectory => TemporaryDirectory / "plugin-artifacts";
 
     // vatSys paths
     [Parameter("Path to the vatSys installation")]
@@ -122,7 +139,7 @@ class Build : FalloutBuild
         });
 
     Target Compile => _ => _
-        .Description("Compiles the toolbox and its companion libraries")
+        .Description("Compiles the libraries")
         .DependsOn(DownloadVatSys)
         .Executes(() =>
         {
@@ -148,7 +165,7 @@ class Build : FalloutBuild
         });
 
     Target Pack => _ => _
-        .Description("Creates the NuGet packages for the toolbox and its companion libraries.")
+        .Description("Creates the NuGet packages.")
         .DependsOn(DownloadVatSys)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
@@ -157,7 +174,7 @@ class Build : FalloutBuild
             PackageOutputDirectory.CreateOrCleanDirectory();
 
             Log.Information("Packing version {Version} to {OutputDirectory}", version, PackageOutputDirectory);
-            foreach (var library in Libraries)
+            foreach (var library in Libraries.Concat(BuildLibraries))
             {
                 DotNetTasks.DotNetPack(s => s
                     .SetProject(GetLibraryProjectPath(library))
@@ -200,30 +217,24 @@ class Build : FalloutBuild
         });
 
     Target RepackPlugin => _ => _
-        .Description("Merges the dependencies (including the toolbox) into each plugin assembly with ILRepack.")
+        .Description("Merges the dependencies into each plugin assembly with ILRepack.")
         .DependsOn(CompilePlugin)
         .Executes(() =>
         {
             foreach (var plugin in Plugins)
-                RepackPluginAssembly(plugin);
+                ExtensionBuildTasks.Repack(GetPluginBuildOutputDirectory(plugin), $"{plugin}.dll");
         });
 
     Target Uninstall => _ => _
-        .Description("Uninstalls the plugins from the specified profile.")
+        .Description("Uninstalls the plugins and the extensions from the specified profile.")
         .Requires(() => ProfileName)
         .Executes(() =>
         {
-            var pluginsDirectory = GetExtensionsDirectory(ProfileName);
             foreach (var plugin in Plugins)
             {
-                AbsolutePath[] pluginDirectories =
-                [
-                    pluginsDirectory / GetPluginDirectoryName(plugin, Configuration.Debug),
-                    pluginsDirectory / GetPluginDirectoryName(plugin, Configuration.Release)
-                ];
-
-                foreach (var pluginDirectory in pluginDirectories)
+                foreach (var configuration in new[] { Configuration.Debug, Configuration.Release })
                 {
+                    var pluginDirectory = GetInstallDirectory(ProfileName, plugin) / GetPluginDirectoryName(plugin, configuration);
                     pluginDirectory.DeleteDirectory();
                     Log.Information("Plugin uninstalled from {Directory}", pluginDirectory);
                 }
@@ -231,51 +242,46 @@ class Build : FalloutBuild
         });
 
     Target Install => _ => _
-        .Description("Installs the plugins to the specified profile.")
+        .Description("Installs the plugins and the extensions to the specified profile.")
         .Requires(() => ProfileName)
         .DependsOn(RepackPlugin)
         .DependsOn(Uninstall)
         .Executes(() =>
         {
-            var pluginsDirectory = GetExtensionsDirectory(ProfileName);
-            Log.Information("Installing plugins to {TargetDirectory}", pluginsDirectory);
-
-            if (!pluginsDirectory.Exists())
-                pluginsDirectory.CreateDirectory();
-
             foreach (var plugin in Plugins)
             {
-                var pluginDirectory = pluginsDirectory / GetPluginDirectoryName(plugin, Configuration);
+                // CreateOrCleanDirectory also creates the parent directories
+                var pluginDirectory = GetInstallDirectory(ProfileName, plugin) / GetPluginDirectoryName(plugin, Configuration);
                 pluginDirectory.CreateOrCleanDirectory();
-                foreach (var absolutePath in GetPluginBuildOutputDirectory(plugin).GetFiles())
-                {
-                    absolutePath.CopyToDirectory(pluginDirectory, ExistsPolicy.MergeAndOverwrite);
-                }
+                foreach (var file in GetPluginBuildOutputDirectory(plugin).GetFiles())
+                    file.CopyToDirectory(pluginDirectory, ExistsPolicy.MergeAndOverwrite);
 
                 Log.Information("Plugin installed to {PluginDirectory}", pluginDirectory);
             }
         });
 
     Target PackagePlugin => _ => _
-        .Description("Bundles each plugin into its own .vsext extension package.")
+        .Description("Bundles each extension into a .vsext package, and each other plugin into a zip archive.")
         .DependsOn(RepackPlugin)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
         {
+            PluginArtifactsDirectory.CreateOrCleanDirectory();
             foreach (var plugin in Plugins)
             {
+                if (Extensions.Contains(plugin))
+                {
+                    ExtensionBuildTasks.Pack(GetPluginBuildOutputDirectory(plugin), PluginArtifactsDirectory);
+                    continue;
+                }
+
                 var packageDirectory = GetPluginPackageDirectory(plugin);
-                var zipPath = GetPluginZipPath(plugin);
+                var zipPath = PluginArtifactsDirectory / $"{plugin}.{GetSemanticVersion()}.zip";
                 packageDirectory.CreateOrCleanDirectory();
 
                 var files = GetPluginBuildOutputDirectory(plugin).GetFiles().Where(f => f.Extension != ".pdb");
-                foreach (var absolutePath in files)
-                {
-                    absolutePath.CopyToDirectory(packageDirectory, ExistsPolicy.MergeAndOverwrite);
-                }
-
-                if (zipPath.FileExists())
-                    zipPath.DeleteFile();
+                foreach (var file in files)
+                    file.CopyToDirectory(packageDirectory, ExistsPolicy.MergeAndOverwrite);
 
                 Log.Information("Packaging {OutputDirectory} to {ZipPath}", packageDirectory, zipPath);
                 packageDirectory.ZipTo(zipPath);
@@ -348,57 +354,21 @@ class Build : FalloutBuild
                 Log.Information("Package asset uploaded: {AssetUrl}", asset.BrowserDownloadUrl);
             }
 
-            foreach (var plugin in Plugins)
+            // The .vsext packages are zip files too
+            foreach (var artifactPath in PluginArtifactsDirectory.GetFiles())
             {
-                var zipPath = GetPluginZipPath(plugin);
-                using var pluginZipStream = File.OpenRead(zipPath);
-                var pluginAssetUpload = new ReleaseAssetUpload
+                using var artifactStream = File.OpenRead(artifactPath);
+                var artifactUpload = new ReleaseAssetUpload
                 {
-                    FileName = zipPath.Name,
+                    FileName = artifactPath.Name,
                     ContentType = "application/zip",
-                    RawData = pluginZipStream
+                    RawData = artifactStream
                 };
 
-                var pluginAsset = await githubClient.Repository.Release.UploadAsset(release, pluginAssetUpload);
-                Log.Information("Plugin asset uploaded: {AssetUrl}", pluginAsset.BrowserDownloadUrl);
+                var artifact = await githubClient.Repository.Release.UploadAsset(release, artifactUpload);
+                Log.Information("Plugin asset uploaded: {AssetUrl}", artifact.BrowserDownloadUrl);
             }
         });
-
-    void RepackPluginAssembly(string plugin)
-    {
-        var outputDirectory = GetPluginBuildOutputDirectory(plugin);
-        var mainAssembly = outputDirectory / $"{plugin}.dll";
-        if (!mainAssembly.FileExists())
-            throw new Exception($"Main assembly not found: {mainAssembly}");
-
-        // Harmony stays a separate file. vatSys loads only one copy of it, and the plugins that use Harmony share it.
-        var assembliesToMerge = outputDirectory
-            .GlobFiles("*.dll")
-            .Where(a => a != mainAssembly && a.Name != HarmonyAssemblyFileName)
-            .ToArray();
-
-        if (assembliesToMerge.Length == 0)
-        {
-            Log.Information("No assemblies found to repack for {Plugin}, skipping", plugin);
-            return;
-        }
-
-        var settings = new ILRepackSettings()
-            .SetAssemblies([mainAssembly.ToString(), ..assembliesToMerge.Select(a => a.ToString())])
-            .SetInternalize(false)
-            .SetParallel(true)
-            .SetOutput(mainAssembly.ToString())
-            .SetLib(outputDirectory.ToString());
-
-        Log.Information("Repacking {Count} assemblies into {MainAssembly}", assembliesToMerge.Length, mainAssembly);
-        foreach (var assembly in assembliesToMerge)
-            Log.Information("  - {Assembly}", assembly.Name);
-
-        ILRepackTasks.ILRepack(settings);
-
-        foreach (var assembly in assembliesToMerge)
-            assembly.DeleteFile();
-    }
 
     // Each plugin has its own directories, so that each plugin has its own binary and zip archive
     AbsolutePath GetPluginBuildOutputDirectory(string plugin) => TemporaryDirectory / "build-plugin" / plugin;
@@ -407,7 +377,6 @@ class Build : FalloutBuild
 
     AbsolutePath GetPluginPackageDirectory(string plugin) => TemporaryDirectory / "package-plugin" / plugin;
 
-    AbsolutePath GetPluginZipPath(string plugin) => TemporaryDirectory / $"{plugin}.{GetSemanticVersion()}.vsext";
 
     // The Debug and the Release plugins have different directories, so that both can be installed
     static string GetPluginDirectoryName(string plugin, Configuration configuration)
@@ -415,11 +384,11 @@ class Build : FalloutBuild
         return configuration == Configuration.Debug ? $"{plugin} - Debug" : plugin;
     }
 
-    // The plugins are extensions. The vatSys Extension Host loads them from Profile\Extensions. vatSys does not load
-    // them, thus it does not lock their files.
-    static AbsolutePath GetExtensionsDirectory(string profileName)
+    // vatSys loads the plugins in Profile\Plugins. The extension host loads the extensions from Profile\Extensions.
+    static AbsolutePath GetInstallDirectory(string profileName, string plugin)
     {
-        return GetVatSysProfilePath(profileName) / "Extensions";
+        var directoryName = Extensions.Contains(plugin) ? "Extensions" : "Plugins";
+        return GetVatSysProfilePath(profileName) / directoryName;
     }
 
     static AbsolutePath GetVatSysProfilePath(string profileName)

@@ -1,0 +1,69 @@
+<UserControl x:Class="VatSysExtensions.Controls.CustomScrollBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:controls="clr-namespace:VatSysExtensions.Controls"
+             xmlns:local="clr-namespace:VatSysExtensions"
+             mc:Ignorable="d" 
+             d:DesignHeight="80"
+             Width="16"
+             Loaded="UserControl_Loaded">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/VatSysExtensions.Wpf;component/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    
+    <!--
+        The sizes are the same as in vatSys. The scroll bar is 16 pixels wide. Inside the bevel, each button is 12 x 12,
+        and the thumb fills the width. The arrows are 10 x 12, with 1 pixel on each side.
+    -->
+    <Border
+        Style="{StaticResource SunkenBorderStyle}"
+        Background="{local:VatSysColour WindowButtonSelected}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="12"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="12"/>
+            </Grid.RowDefinitions>
+
+            <!-- Scroll up button area -->
+            <controls:Arrow
+                Grid.Row="0"
+                x:Name="PART_ScrollUpButton"
+                Width="10"
+                Height="12"
+                Direction="Up"
+                Foreground="{local:VatSysColour WindowBackground}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center" />
+
+            <!-- Scroll track area -->
+            <Grid Grid.Row="1" x:Name="PART_Track" Background="Transparent">
+                <!-- Scroll thumb -->
+                <Border
+                    x:Name="PART_Thumb"
+                    Style="{StaticResource RaisedBorderStyle}"
+                    Background="{local:VatSysColour WindowBackground}"
+                    Height="20"
+                    VerticalAlignment="Top" />
+            </Grid>
+
+            <!-- Scroll down button area -->
+            <controls:Arrow
+                Grid.Row="2"
+                x:Name="PART_ScrollDownButton"
+                Width="10"
+                Height="12"
+                Background="Transparent"
+                Direction="Down"
+                Foreground="{local:VatSysColour WindowBackground}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center" />
+        </Grid>
+    </Border>
+</UserControl>

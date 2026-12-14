@@ -5,7 +5,7 @@
 
 ## Extension
 
-This plugin is a vatSys extension. Only the [vatSys Extension Host](https://github.com/YuKitsune/VatSysExtensions) can load it, and it can start and stop while vatSys runs. vatSys cannot load it.
+This plugin is a vatSys extension. Only the [vatSys Extension Host](../VatSysExtensionHost) can load it, and it can start and stop while vatSys runs. vatSys cannot load it.
 
 To install it, put the build output (the directory with `extension.json`) or the `.vsext` package in `<profile>\Extensions`. The `Install` build target does this. The extension host starts the extension when vatSys starts. To start, stop, or reload it, open the Extension Manager from the vatSys **Tools** menu.
 
