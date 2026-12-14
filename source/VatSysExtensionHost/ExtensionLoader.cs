@@ -90,7 +90,6 @@ sealed class ExtensionLoader(
 
         foreach (var problem in resolution.Problems)
         {
-            problem.Key.Problem = problem.Value;
             problem.Key.State = ExtensionState.Failed;
             problem.Key.Log.Add(LogLevel.Error, LogCategory, $"Cannot start: {problem.Value}");
             errorWindow.Show($"Cannot start the extension {problem.Key.Name}: {problem.Value}");
@@ -316,7 +315,6 @@ sealed class ExtensionLoader(
         {
             using var timeout = new CancellationTokenSource(StartTimeout);
             await extension.StartAsync(timeout.Token);
-            extension.Problem = null;
             extension.Log.Add(LogLevel.Information, LogCategory, "Started");
             SetState(extension, ExtensionState.Running);
         }
@@ -325,7 +323,6 @@ sealed class ExtensionLoader(
             extension.Log.Add(LogLevel.Error, LogCategory, "Cannot start", ex);
             errorWindow.Show($"Cannot start the extension {extension.Name}: {ex.Message}");
             await StopExtension(extension);
-            extension.Problem = ex.Message;
             SetState(extension, ExtensionState.Failed);
         }
     }

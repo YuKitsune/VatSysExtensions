@@ -24,14 +24,16 @@ public partial class ExtensionItemViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(UnloadCommand))]
+    bool canUnload;
+
+    // A reload replaces an extension that runs. To load a new build of an extension that does not run, unload it and add it
+    // again.
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ReloadCommand))]
-    bool canUnloadOrReload;
+    bool canReload;
 
     // Tells the user why the extension cannot be enabled, or null if it can be enabled
     [ObservableProperty] string? enableBlockedReason;
-
-    // Why the extension cannot start, or null if there is no problem
-    [ObservableProperty] string? problem;
 
     // Example data for the XAML designer. Do not use at runtime.
     public ExtensionItemViewModel(string name, string developer, string id, string version, string sourcePath, ExtensionState state)
@@ -93,8 +95,8 @@ public partial class ExtensionItemViewModel : ObservableObject
     {
         State = Extension.State;
         CanEnableOrDisable = State == ExtensionState.Running || _loader.CanStart(Extension);
-        CanUnloadOrReload = State is ExtensionState.Stopped or ExtensionState.Running or ExtensionState.Failed;
-        Problem = Extension.Problem;
+        CanUnload = State is ExtensionState.Stopped or ExtensionState.Running or ExtensionState.Failed;
+        CanReload = State == ExtensionState.Running;
         EnableBlockedReason = State switch
         {
             ExtensionState.Stopped or ExtensionState.Failed when Extension.DisallowedReason is not null =>
@@ -133,7 +135,7 @@ public partial class ExtensionItemViewModel : ObservableObject
     }
 
     // The loader removes the extension from the list. The Extension Manager then removes this item.
-    [RelayCommand(CanExecute = nameof(CanUnloadOrReload))]
+    [RelayCommand(CanExecute = nameof(CanUnload))]
     async Task Unload()
     {
         try
@@ -150,7 +152,7 @@ public partial class ExtensionItemViewModel : ObservableObject
     }
 
     // The loader puts the new build in the place of this extension. The Extension Manager then replaces this item.
-    [RelayCommand(CanExecute = nameof(CanUnloadOrReload))]
+    [RelayCommand(CanExecute = nameof(CanReload))]
     async Task Reload()
     {
         try

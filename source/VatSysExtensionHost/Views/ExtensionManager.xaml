@@ -195,7 +195,6 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="Version" />
@@ -215,34 +214,6 @@
                         <InlineUIContainer BaselineAlignment="Center">
                             <Ellipse Style="{StaticResource StateDotStyle}" Margin="0,0,6,0" />
                         </InlineUIContainer><Run Text="{Binding StateText, Mode=OneWay}" />
-                    </TextBlock>
-
-                    <!-- Shows only when the extension has a problem -->
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Problem">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource LabelTextStyle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock Grid.Row="4" Grid.Column="1"
-                               Text="{Binding Problem}"
-                               TextWrapping="Wrap">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource GenericTextStyle}">
-                                <Setter Property="Margin" Value="0,1" />
-                                <Setter Property="Foreground" Value="{toolbox:VatSysColour WindowEmergency}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
                     </TextBlock>
                 </Grid>
 

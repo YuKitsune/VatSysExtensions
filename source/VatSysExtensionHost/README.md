@@ -91,12 +91,12 @@ Open the vatSys **Tools** menu, and click **Extension Manager**.
 - Click **Add Extension**, and select a `.vsext` file or an `extension.json` file. The extension host loads the extension, but it does not enable it.
 - Click an extension in the list to show its details, its controls, and its log on the right side.
 
-The list shows the name, the version, and the state of each extension. A filled dot shows that the extension is enabled, a yellow dot shows that it is enabling or disabling, and a red dot shows that its last start failed. The details show the problem. The state is **Disallowed** if the profile does not allow the extension.
+The list shows the name, the version, and the state of each extension. A filled dot shows that the extension is enabled, a yellow dot shows that it is enabling or disabling, and a red dot shows that its last start failed. The log of the extension tells why. The state is **Disallowed** if the profile does not allow the extension.
 
 The controls of the selected extension are:
 
 - **Enable** or **Disable**: Starts or stops the extension, and its dependencies or the extensions that depend on it.
-- **Reload**: Reads the `.vsext` file or the `extension.json` file again, and puts the new build in the place of the old build. If the old build is enabled, the extension host disables it and the extensions that depend on it. Then it enables the new build and those extensions again.
+- **Reload**: Only for an enabled extension. Reads the `.vsext` file or the `extension.json` file again, and disables the old build and the extensions that depend on it. Then it puts the new build in the place of the old build, and enables the new build and those extensions again. To load a new build of a disabled extension, unload it and add it again.
 - **Unload**: Disables the extension and the extensions that depend on it, and removes the extension from the list.
 
 After **Reload** or **Unload**, the old build stays in memory until vatSys closes.

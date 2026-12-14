@@ -13,8 +13,8 @@ public enum ExtensionState
     Stopping,
 
     /// <summary>
-    /// The extension cannot start (for example, the last start failed, or a dependency is missing). See
-    /// <see cref="LoadedExtension.Problem"/>.
+    /// The extension cannot start (for example, the last start failed, or a dependency is missing). The log of the
+    /// extension tells why.
     /// </summary>
     Failed
 }
@@ -80,11 +80,6 @@ sealed class LoadedExtension(ExtensionManifest manifest, string sourcePath)
     /// start while it has a reason.
     /// </summary>
     public string? DisallowedReason { get; set; }
-
-    /// <summary>
-    /// Why the extension cannot start, or <c>null</c> if there is no problem.
-    /// </summary>
-    public string? Problem { get; set; }
 
     /// <summary>
     /// <c>true</c> if the extension runs, starts, or stops.
