@@ -23,7 +23,6 @@ on:
 
 permissions:
   contents: write
-  packages: write
 
 jobs:
   windows-latest:
@@ -50,4 +49,5 @@ jobs:
         run: dotnet fallout Publish Release
         env:
           GitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          NuGetApiKey: ${{ secrets.NUGET_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

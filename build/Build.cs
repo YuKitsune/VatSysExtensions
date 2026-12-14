@@ -28,10 +28,10 @@ using Serilog;
     GitHubActionsImage.WindowsLatest,
     OnPushTags = ["v*"],
     InvokedTargets = [nameof(Publish), nameof(Release)],
-    ImportSecrets = [nameof(GitHubToken)],
+    ImportSecrets = [nameof(GitHubToken), nameof(NuGetApiKey)],
     EnableGitHubToken = true,
     FetchDepth = 0,
-    WritePermissions = [GitHubActionsPermissions.Contents, GitHubActionsPermissions.Packages])]
+    WritePermissions = [GitHubActionsPermissions.Contents])]
 class Build : FalloutBuild
 {
     public static int Main () => Execute<Build>(x => x.Compile);
@@ -39,9 +39,13 @@ class Build : FalloutBuild
     [Parameter("Configuration to build - Default is 'Debug' (local) or 'Release' (server)")]
     readonly Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
 
-    [Parameter("GitHub token for creating releases and publishing packages")]
+    [Parameter("GitHub token for creating releases")]
     [Secret]
     readonly string GitHubToken;
+
+    [Parameter("API key for publishing the NuGet packages to nuget.org")]
+    [Secret]
+    readonly string NuGetApiKey;
 
     [Parameter("Name of the vatSys profile to install the plugin to")]
     readonly string ProfileName;
@@ -279,14 +283,13 @@ class Build : FalloutBuild
         });
 
     Target Publish => _ => _
-        .Description("Pushes the NuGet packages to the GitHub Packages feed.")
+        .Description("Pushes the NuGet packages to nuget.org.")
         .DependsOn(Pack)
-        .Requires(() => GitHubToken)
-        .Requires(() => GitRepository)
+        .Requires(() => NuGetApiKey)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
         {
-            var feedUrl = $"https://nuget.pkg.github.com/{GitRepository.GetGitHubOwner()}/index.json";
+            const string feedUrl = "https://api.nuget.org/v3/index.json";
 
             foreach (var packagePath in PackageOutputDirectory.GlobFiles("*.nupkg"))
             {
@@ -294,7 +297,7 @@ class Build : FalloutBuild
                 DotNetTasks.DotNetNuGetPush(s => s
                     .SetTargetPath(packagePath)
                     .SetSource(feedUrl)
-                    .SetApiKey(GitHubToken));
+                    .SetApiKey(NuGetApiKey));
             }
         });
 
