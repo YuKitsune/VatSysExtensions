@@ -30,31 +30,11 @@ Integrations:
 
 ## Installation
 
-The toolbox is available from the GitHub Packages NuGet feed.
+The toolbox is available from nuget.org. Add the package to your plugin project:
 
-1. Make a GitHub personal access token (classic) with the `read:packages` scope.
-2. Add the feed to the `nuget.config` file of your plugin:
-
-    ```xml
-    <?xml version="1.0" encoding="utf-8"?>
-    <configuration>
-      <packageSources>
-        <add key="YuKitsune" value="https://nuget.pkg.github.com/YuKitsune/index.json" />
-      </packageSources>
-      <packageSourceCredentials>
-        <YuKitsune>
-          <add key="Username" value="%GITHUB_USERNAME%" />
-          <add key="ClearTextPassword" value="%GITHUB_TOKEN%" />
-        </YuKitsune>
-      </packageSourceCredentials>
-    </configuration>
-    ```
-
-3. Add the package to your plugin project:
-
-    ```shell
-    dotnet add package vatSysToolbox
-    ```
+```shell
+dotnet add package vatSysToolbox
+```
 
 The toolbox targets .NET Framework 4.7.2, and it references `vatSys.exe`. Set the `VatSysPath` MSBuild property to the vatSys installation directory if vatSys is not installed in the default location.
 
