@@ -12,6 +12,7 @@ using Fallout.Common.Tools.DotNet;
 using Fallout.Common.Tools.Git;
 using Fallout.Common.Tools.GitHub;
 using Fallout.Common.Tools.ILRepack;
+using Microsoft.Win32;
 using Octokit;
 using Serilog;
 using VatSysExtensions.Fallout;
@@ -29,10 +30,12 @@ using VatSysExtensions.Fallout;
     GitHubActionsImage.WindowsLatest,
     OnPushTags = ["v*"],
     InvokedTargets = [nameof(Publish), nameof(Release)],
-    ImportSecrets = [nameof(GitHubToken), nameof(NuGetApiKey)],
+    ImportSecrets = [nameof(GitHubToken)],
     EnableGitHubToken = true,
     FetchDepth = 0,
-    WritePermissions = [GitHubActionsPermissions.Contents])]
+    WritePermissions = [GitHubActionsPermissions.Contents, GitHubActionsPermissions.IdToken],
+    // Fallout cannot add the NuGet/login step that gets the API key for trusted publishing. Edit release.yml by hand.
+    AutoGenerate = false)]
 class Build : FalloutBuild
 {
     public static int Main () => Execute<Build>(x => x.Compile);
@@ -44,11 +47,14 @@ class Build : FalloutBuild
     [Secret]
     readonly string GitHubToken;
 
-    [Parameter("API key for publishing the NuGet packages to nuget.org")]
+    // nuget.org trusted publishing: the NuGet/login step of the release workflow changes the OIDC token of the workflow
+    // into this API key. The key is valid for a short time only.
+    [Parameter("Short-lived API key from nuget.org trusted publishing")]
     [Secret]
     readonly string NuGetApiKey;
 
-    [Parameter("Name of the vatSys profile to install the plugins and the extensions to")]
+    [Parameter("Name of the vatSys profile to install the plugins and the extensions to. If empty, they are installed to " +
+        "the vatSys plugins directory for all the profiles (usually in Program Files).")]
     readonly string ProfileName;
 
     [GitRepository]
@@ -213,39 +219,37 @@ class Build : FalloutBuild
         });
 
     Target Uninstall => _ => _
-        .Description("Uninstalls the plugins and the extensions from the specified profile.")
-        .Requires(() => ProfileName)
-        .Executes(() =>
+        .Description("Uninstalls the plugins and the extensions from the profile, or from the vatSys plugins directory.")
+        .Executes(() => RunWithFileAccess(() =>
         {
             foreach (var plugin in Plugins)
             {
                 foreach (var configuration in new[] { Configuration.Debug, Configuration.Release })
                 {
-                    var pluginDirectory = GetPluginsDirectory(ProfileName) / GetPluginDirectoryName(plugin, configuration);
+                    var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(plugin, configuration);
                     pluginDirectory.DeleteDirectory();
                     Log.Information("Plugin uninstalled from {Directory}", pluginDirectory);
                 }
             }
-        });
+        }));
 
     Target Install => _ => _
-        .Description("Installs the plugins and the extensions to the specified profile.")
-        .Requires(() => ProfileName)
+        .Description("Installs the plugins and the extensions to the profile, or to the vatSys plugins directory.")
         .DependsOn(RepackPlugin)
         .DependsOn(Uninstall)
-        .Executes(() =>
+        .Executes(() => RunWithFileAccess(() =>
         {
             foreach (var plugin in Plugins)
             {
                 // CreateOrCleanDirectory also creates the parent directories
-                var pluginDirectory = GetPluginsDirectory(ProfileName) / GetPluginDirectoryName(plugin, Configuration);
+                var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(plugin, Configuration);
                 pluginDirectory.CreateOrCleanDirectory();
                 foreach (var file in GetPluginBuildOutputDirectory(plugin).GetFiles())
                     file.CopyToDirectory(pluginDirectory, ExistsPolicy.MergeAndOverwrite);
 
                 Log.Information("Plugin installed to {PluginDirectory}", pluginDirectory);
             }
-        });
+        }));
 
     Target PackagePlugin => _ => _
         .Description("Bundles each extension into a .vsext package, and each other plugin into a zip archive.")
@@ -407,16 +411,46 @@ class Build : FalloutBuild
         return configuration == Configuration.Debug ? $"{plugin} - Debug" : plugin;
     }
 
-    // vatSys loads the plugins from Profile\Plugins. The extension host loads the extensions from the same directory.
-    static AbsolutePath GetPluginsDirectory(string profileName)
+    // vatSys loads the plugins from <profile>\Plugins, and from <vatSys directory>\bin\Plugins for all the profiles.
+    // The extension host loads the extensions from the same directories.
+    AbsolutePath GetPluginsDirectory()
     {
-        return GetVatSysProfilePath(profileName) / "Plugins";
+        if (!string.IsNullOrEmpty(ProfileName))
+        {
+            var documentsPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            return (AbsolutePath)Path.Combine(documentsPath, "vatSys Files", "Profiles", ProfileName, "Plugins");
+        }
+
+        return GetInstalledVatSysDirectory() / "bin" / "Plugins";
     }
 
-    static AbsolutePath GetVatSysProfilePath(string profileName)
+    // Usually the vatSys directory is in Program Files. Only an administrator can change the files in it.
+    static void RunWithFileAccess(Action action)
     {
-        var documentsPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        return Path.Combine(documentsPath, "vatSys Files", "Profiles", profileName);
+        try
+        {
+            action();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new Exception(
+                $"Cannot change the plugins directory: {ex.Message} Run the build again as an administrator, or use " +
+                "--profile-name to install the plugins to a profile.",
+                ex);
+        }
+    }
+
+    // The vatSys installation that the plugins are installed to. VatSysPath is the path of vatSys.exe, in
+    // <vatSys directory>\bin. Without it, the vatSys installer writes the directory to the registry.
+    AbsolutePath GetInstalledVatSysDirectory()
+    {
+        if (VatSysPath != null)
+            return VatSysPath.Parent.Parent;
+
+        var path = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys", "Path", null) as string;
+        return string.IsNullOrEmpty(path)
+            ? throw new Exception("Cannot find vatSys. Set the VatSysPath parameter to the path of vatSys.exe.")
+            : (AbsolutePath)path;
     }
 
     // The version is the tag on the current commit (for example, v1.2.3 gives 1.2.3). A commit with no tag is a local

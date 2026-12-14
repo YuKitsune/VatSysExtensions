@@ -503,8 +503,10 @@ Run the build script from the root of the repository:
 
 The build downloads vatSys if you do not set the `VatSysPath` parameter.
 
-To install the extension host and the example extensions to a profile:
+To install the extension host and the example extensions to a profile (`<profile>\Plugins`):
 
 ```shell
 ./build.sh Install --profile-name "My Profile"
 ```
+
+Without `--profile-name`, the build installs them to the vatSys plugins directory for all the profiles (`<vatSys directory>\bin\Plugins`). The vatSys directory is usually in Program Files, thus run the build as an administrator. The build finds vatSys from the registry. To use a different vatSys, set the `VatSysPath` parameter to the path of `vatSys.exe`.
