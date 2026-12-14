@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows.Forms;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -36,13 +38,13 @@ public partial class ExtensionItemViewModel : ObservableObject
     [ObservableProperty] string? enableBlockedReason;
 
     // Example data for the XAML designer. Do not use at runtime.
-    public ExtensionItemViewModel(string name, string developer, string id, string version, string sourcePath, ExtensionState state)
+    public ExtensionItemViewModel(string name, string developer, string id, string version, string source, ExtensionState state)
     {
         Name = name;
         Developer = developer;
         Id = id;
         Version = version;
-        SourcePath = sourcePath;
+        Source = source;
         State = state;
     }
 
@@ -56,7 +58,11 @@ public partial class ExtensionItemViewModel : ObservableObject
         Developer = extension.Developer ?? "Unknown";
         Id = extension.Id;
         Version = extension.Version.ToFullString();
-        SourcePath = extension.SourcePath;
+        var isPackage = string.Equals(
+            Path.GetExtension(extension.SourcePath),
+            ExtensionPackageCache.PackageExtension,
+            StringComparison.OrdinalIgnoreCase);
+        Source = isPackage ? extension.SourcePath : Path.GetDirectoryName(extension.SourcePath);
         Refresh();
     }
 
@@ -71,9 +77,9 @@ public partial class ExtensionItemViewModel : ObservableObject
     public string Version { get; }
 
     /// <summary>
-    /// The <c>.vsext</c> file or the <c>extension.json</c> file that the extension came from.
+    /// The <c>.vsext</c> file of the extension, or the directory of the extension if it is not a package.
     /// </summary>
-    public string SourcePath { get; }
+    public string Source { get; }
 
     public string StateText => Extension?.DisallowedReason is not null && State == ExtensionState.Stopped ? "Disallowed" : State switch
     {
@@ -162,6 +168,21 @@ public partial class ExtensionItemViewModel : ObservableObject
         catch (Exception ex)
         {
             _errorWindow.Show($"Cannot reload {Name}: {ex.Message}");
+        }
+    }
+
+    // Opens the source in Explorer. For a package, Explorer selects the file.
+    [RelayCommand]
+    void OpenFileLocation()
+    {
+        try
+        {
+            var arguments = File.Exists(Source) ? $"/select,\"{Source}\"" : $"\"{Source}\"";
+            Process.Start("explorer.exe", arguments);
+        }
+        catch (Exception ex)
+        {
+            _errorWindow.Show($"Cannot open the location of {Name}: {ex.Message}");
         }
     }
 

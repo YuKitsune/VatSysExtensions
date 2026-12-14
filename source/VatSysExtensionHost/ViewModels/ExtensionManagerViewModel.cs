@@ -55,7 +55,7 @@ public partial class ExtensionManagerViewModel : ObservableObject, IDisposable
     public ExtensionManagerViewModel()
     {
         Extensions.Add(new ExtensionItemViewModel("My Extension", "Example Developer", "dev.example.my-extension", "1.2.0", @"C:\Extensions\MyExtension-1.2.0.vsext", ExtensionState.Stopped));
-        Extensions.Add(new ExtensionItemViewModel("My Extension", "Example Developer", "dev.example.my-extension", "1.3.0-beta", @"C:\Dev\MyExtension\extension.json", ExtensionState.Running));
+        Extensions.Add(new ExtensionItemViewModel("My Extension", "Example Developer", "dev.example.my-extension", "1.3.0-beta", @"C:\Dev\MyExtension", ExtensionState.Running));
         Extensions.Add(new ExtensionItemViewModel("Other Extension", "Unknown", "dev.example.other-extension", "0.1.0", @"C:\Extensions\OtherExtension-0.1.0.vsext", ExtensionState.Failed));
         SelectedExtension = Extensions[1];
         LogEntries.Add(new LogEntry(DateTimeOffset.UtcNow, LogLevel.Information, "ExtensionHost", "Started", null));

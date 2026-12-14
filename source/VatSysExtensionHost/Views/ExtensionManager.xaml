@@ -6,6 +6,7 @@
              xmlns:local="clr-namespace:VatSysExtensionHost"
              xmlns:viewModels="clr-namespace:VatSysExtensionHost.ViewModels"
              xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+             xmlns:controls="clr-namespace:VatSysExtensions.Controls;assembly=VatSysExtensions.Wpf"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:ExtensionManagerViewModel, IsDesignTimeCreatable=True}"
              d:DesignHeight="500" d:DesignWidth="800"
@@ -175,14 +176,47 @@
 
             <!-- The details and the controls -->
             <StackPanel Grid.Row="0" DataContext="{Binding SelectedExtension}" Margin="4,0,0,0">
-                <TextBlock Style="{StaticResource GenericTextStyle}"
-                           Text="{Binding Name}"
-                           FontWeight="Bold"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Style="{StaticResource LabelTextStyle}"
-                           Text="{Binding Developer}"
-                           Margin="0,0,0,8"
-                           TextTrimming="CharacterEllipsis" />
+                <!-- The name on the left, and the actions on the right, as in the header of the log -->
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Style="{StaticResource GenericTextStyle}"
+                                   Text="{Binding Name}"
+                                   FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Style="{StaticResource LabelTextStyle}"
+                                   Text="{Binding Developer}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <!-- A click opens the menu below the button. See OnActionsButtonClick. -->
+                    <Button Grid.Column="1"
+                            Style="{StaticResource ButtonBaseStyle}"
+                            Height="24"
+                            Padding="8,0"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Top"
+                            Click="OnActionsButtonClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Actions" VerticalAlignment="Center" />
+                            <controls:Arrow Direction="Down" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <!-- A context menu is not in the visual tree, thus it gets the data context from the button -->
+                            <ContextMenu Placement="Bottom"
+                                         DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="{Binding EnableOrDisableText}" Command="{Binding EnableOrDisableCommand}" />
+                                <MenuItem Header="Reload" Command="{Binding ReloadCommand}" />
+                                <MenuItem Header="Unload" Command="{Binding UnloadCommand}" />
+                                <MenuItem Header="Open File Location" Command="{Binding OpenFileLocationCommand}" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                </Grid>
 
                 <!-- Add more details here -->
                 <Grid>
@@ -206,7 +240,7 @@
                     <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="Source" />
                     <TextBlock Grid.Row="2" Grid.Column="1"
                                Style="{StaticResource ValueTextStyle}"
-                               Text="{Binding SourcePath}" />
+                               Text="{Binding Source}" />
 
                     <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="State" />
                     <!-- The dot is in the text, so that it stays on the first line when the text wraps -->
@@ -217,17 +251,6 @@
                     </TextBlock>
                 </Grid>
 
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Style="{StaticResource ControlButtonStyle}"
-                            Content="{Binding EnableOrDisableText}"
-                            Command="{Binding EnableOrDisableCommand}" />
-                    <Button Style="{StaticResource ControlButtonStyle}"
-                            Content="Reload"
-                            Command="{Binding ReloadCommand}" />
-                    <Button Style="{StaticResource ControlButtonStyle}"
-                            Content="Unload"
-                            Command="{Binding UnloadCommand}" />
-                </StackPanel>
             </StackPanel>
 
             <Separator Grid.Row="1" Style="{StaticResource SunkenSeparatorStyle}" Margin="0,8" />
