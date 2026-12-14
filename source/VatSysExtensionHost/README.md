@@ -91,7 +91,7 @@ Open the vatSys **Tools** menu, and click **Extension Manager**.
 - Click **Add Extension**, and select a `.vsext` file or an `extension.json` file. The extension host loads the extension, but it does not enable it.
 - Click an extension in the list to show its details, its controls, and its log on the right side.
 
-The list shows the name, the version, and the state of each extension. A filled dot shows that the extension is enabled. A red dot shows that the extension cannot start. The details show the problem. The state is **Disallowed** if the profile does not allow the extension.
+The list shows the name, the version, and the state of each extension. A filled dot shows that the extension is enabled, a yellow dot shows that it is enabling or disabling, and a red dot shows that its last start failed. The details show the problem. The state is **Disallowed** if the profile does not allow the extension.
 
 The controls of the selected extension are:
 

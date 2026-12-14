@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "dev.eoinmotherway.tag-list",
   "name": "Tag List",
-  "version": "$version$",
+  "version": "0.3.0",
   "developer": "Eoin Motherway",
   "description": "Shows the quick tags in a list.",
   "license": "MIT",

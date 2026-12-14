@@ -1,5 +1,8 @@
 using System.IO.Compression;
+using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Fallout.Common.IO;
 using Fallout.Common.Tools.ILRepack;
 using Serilog;
@@ -64,22 +67,56 @@ public static class ExtensionBuildTasks
 
     /// <summary>
     /// Makes the <c>.vsext</c> package of an extension. The package contains all the files in the directory, with
-    /// <c>extension.json</c> at its root.
+    /// <c>extension.json</c> at its root. The <c>extension.json</c> in the package has <paramref name="version"/>. The
+    /// <c>extension.json</c> in the directory does not change.
     /// </summary>
     /// <param name="extensionDirectory">The directory that contains <c>extension.json</c> and the extension files.</param>
     /// <param name="packageDirectory">The directory to put the package in.</param>
+    /// <param name="version">
+    /// The version of the extension. It must be a SemVer 2.0 version (for example, <c>1.2.3</c> or <c>1.2.3-beta.1</c>).
+    /// </param>
     /// <returns>The path of the package: <c>{id}-{version}.vsext</c>.</returns>
-    public static AbsolutePath Pack(AbsolutePath extensionDirectory, AbsolutePath packageDirectory)
+    public static AbsolutePath Pack(AbsolutePath extensionDirectory, AbsolutePath packageDirectory, string version)
     {
-        var (id, version) = ReadIdAndVersion(extensionDirectory);
-        var packagePath = packageDirectory / $"{id}-{version}{PackageExtension}";
+        if (string.IsNullOrWhiteSpace(version))
+            throw new ArgumentException("The version cannot be empty", nameof(version));
 
+        var manifestPath = extensionDirectory / ManifestFileName;
+        if (!manifestPath.FileExists())
+            throw new FileNotFoundException($"{extensionDirectory} has no {ManifestFileName}");
+
+        var manifest = JsonNode.Parse(File.ReadAllText(manifestPath)) as JsonObject
+            ?? throw new InvalidDataException($"{manifestPath} must contain a JSON object");
+        var id = manifest["id"]?.GetValueKind() == JsonValueKind.String ? manifest["id"]!.GetValue<string>() : null;
+        if (string.IsNullOrWhiteSpace(id))
+            throw new InvalidDataException($"{manifestPath} must have an id");
+
+        manifest["version"] = version;
+
+        var packagePath = packageDirectory / $"{id}-{version}{PackageExtension}";
         packageDirectory.CreateDirectory();
         if (packagePath.FileExists())
             packagePath.DeleteFile();
 
         Log.Information("Packaging {ExtensionDirectory} to {PackagePath}", extensionDirectory, packagePath);
         ZipFile.CreateFromDirectory(extensionDirectory, packagePath, CompressionLevel.Optimal, includeBaseDirectory: false);
+
+        // Put the manifest with the version in the place of the manifest from the directory
+        using (var archive = ZipFile.Open(packagePath, ZipArchiveMode.Update))
+        {
+            archive.GetEntry(ManifestFileName)?.Delete();
+            using var writer = new StreamWriter(
+                archive.CreateEntry(ManifestFileName, CompressionLevel.Optimal).Open(),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+            // The relaxed encoder writes '+' (in the build metadata of a version) as it is, and not as +
+            writer.Write(manifest.ToJsonString(new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            }));
+        }
+
         return packagePath;
     }
 
@@ -129,7 +166,7 @@ public static class ExtensionBuildTasks
     public static AbsolutePath GetProfileExtensionsDirectory(string profileName) =>
         GetProfileDirectory(profileName) / "Extensions";
 
-    // Checks that the directory has a manifest with an ID and a version, so that a broken build is not packaged
+    // Checks that the directory has a manifest with an ID and a version, so that a broken build is not installed
     static (string Id, string Version) ReadIdAndVersion(AbsolutePath extensionDirectory)
     {
         var manifestPath = extensionDirectory / ManifestFileName;
@@ -143,7 +180,7 @@ public static class ExtensionBuildTasks
             throw new InvalidDataException($"{manifestPath} must have an id and a version");
 
         if (version.Contains('$'))
-            throw new InvalidDataException($"{manifestPath} has the version {version}. The build did not replace the $version$ token.");
+            throw new InvalidDataException($"{manifestPath} has the version {version}. Write the version of the extension in the manifest.");
 
         return (id, version);
     }

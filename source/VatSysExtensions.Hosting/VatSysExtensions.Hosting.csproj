@@ -24,30 +24,4 @@
     </PackageReference>
   </ItemGroup>
 
-  <!--
-    Ship the VSE0001 analyzer in the package (in analyzers/dotnet/cs), so that each project that references the package
-    gets it. The analyzer is not a dependency of the library.
-  -->
-  <ItemGroup>
-    <ProjectReference Include="..\VatSysExtensions.Analyzers\VatSysExtensions.Analyzers.csproj"
-                      ReferenceOutputAssembly="false"
-                      PrivateAssets="all" />
-  </ItemGroup>
-
-  <PropertyGroup>
-    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);AddAnalyzerToPackage</TargetsForTfmSpecificContentInPackage>
-  </PropertyGroup>
-
-  <Target Name="AddAnalyzerToPackage">
-    <MSBuild Projects="..\VatSysExtensions.Analyzers\VatSysExtensions.Analyzers.csproj"
-             Targets="GetTargetPath"
-             Properties="Configuration=$(Configuration)">
-      <Output TaskParameter="TargetOutputs" ItemName="AnalyzerAssembly" />
-    </MSBuild>
-
-    <ItemGroup>
-      <TfmSpecificPackageFile Include="@(AnalyzerAssembly)" PackagePath="analyzers/dotnet/cs" />
-    </ItemGroup>
-  </Target>
-
 </Project>

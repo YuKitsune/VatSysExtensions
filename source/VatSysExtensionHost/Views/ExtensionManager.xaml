@@ -52,14 +52,13 @@
 
             <Style x:Key="ValueTextStyle" TargetType="TextBlock" BasedOn="{StaticResource GenericTextStyle}">
                 <Setter Property="Margin" Value="0,1" />
-                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
 
             <Style x:Key="ControlButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
                 <Setter Property="Width" Value="70" />
                 <Setter Property="Height" Value="24" />
                 <Setter Property="Margin" Value="0,0,4,0" />
-                <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
             </Style>
 
             <!--
@@ -69,7 +68,6 @@
             <DataTemplate x:Key="ExtensionTemplate" DataType="viewModels:ExtensionItemViewModel">
                 <Border x:Name="ItemBorder"
                         Padding="4"
-                        ToolTip="{Binding SourcePath}"
                         Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -209,14 +207,15 @@
                     <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="Source" />
                     <TextBlock Grid.Row="2" Grid.Column="1"
                                Style="{StaticResource ValueTextStyle}"
-                               Text="{Binding SourcePath}"
-                               ToolTip="{Binding SourcePath}" />
+                               Text="{Binding SourcePath}" />
 
                     <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource LabelTextStyle}" Text="State" />
-                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
-                        <Ellipse Style="{StaticResource StateDotStyle}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                        <TextBlock Style="{StaticResource ValueTextStyle}" Text="{Binding StateText}" />
-                    </StackPanel>
+                    <!-- The dot is in the text, so that it stays on the first line when the text wraps -->
+                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource ValueTextStyle}">
+                        <InlineUIContainer BaselineAlignment="Center">
+                            <Ellipse Style="{StaticResource StateDotStyle}" Margin="0,0,6,0" />
+                        </InlineUIContainer><Run Text="{Binding StateText, Mode=OneWay}" />
+                    </TextBlock>
 
                     <!-- Shows only when the extension has a problem -->
                     <TextBlock Grid.Row="4" Grid.Column="0" Text="Problem">
@@ -250,22 +249,14 @@
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <Button Style="{StaticResource ControlButtonStyle}"
                             Content="{Binding EnableOrDisableText}"
-                            Command="{Binding EnableOrDisableCommand}"
-                            ToolTip="{Binding EnableBlockedReason}" />
+                            Command="{Binding EnableOrDisableCommand}" />
                     <Button Style="{StaticResource ControlButtonStyle}"
                             Content="Reload"
-                            Command="{Binding ReloadCommand}"
-                            ToolTip="Load the extension file again. If the extension is enabled, the new build is enabled in its place." />
+                            Command="{Binding ReloadCommand}" />
                     <Button Style="{StaticResource ControlButtonStyle}"
                             Content="Unload"
-                            Command="{Binding UnloadCommand}"
-                            ToolTip="Disable the extension, and remove it from the list" />
+                            Command="{Binding UnloadCommand}" />
                 </StackPanel>
-
-                <TextBlock Style="{StaticResource LabelTextStyle}"
-                           Margin="0,4,0,0"
-                           TextWrapping="Wrap"
-                           Text="After Reload or Unload, the old build stays in memory until vatSys closes." />
             </StackPanel>
 
             <Separator Grid.Row="1" Style="{StaticResource SunkenSeparatorStyle}" Margin="0,8" />
@@ -287,15 +278,13 @@
                 <ComboBox Grid.Column="1"
                           ItemsSource="{Binding LogLevels}"
                           SelectedItem="{Binding MinimumLogLevel}"
-                          ToolTip="Show the entries that have this level or a higher level"
                           Width="110"
                           Height="24"
                           Margin="0,0,4,0" />
                 <Button Grid.Column="2"
                         Style="{StaticResource ControlButtonStyle}"
                         Content="Copy"
-                        Command="{Binding CopyLogCommand}"
-                        ToolTip="Copy the entries that show" />
+                        Command="{Binding CopyLogCommand}" />
                 <Button Grid.Column="3"
                         Style="{StaticResource ControlButtonStyle}"
                         Content="Clear"

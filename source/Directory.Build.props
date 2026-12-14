@@ -5,12 +5,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-
-    <Version>0.0.0</Version>
-    <Metadata Condition="'$(BuildMetadata)' != ''">+$(BuildMetadata)</Metadata>
-    <AssemblyVersion>$(Version)</AssemblyVersion>
-    <FileVersion>$(Version)</FileVersion>
-    <InformationalVersion>$(Version)$(Metadata)</InformationalVersion>
   </PropertyGroup>
 
   <!-- The metadata of the NuGet packages. Each package sets its own ID, title, description, and tags. -->

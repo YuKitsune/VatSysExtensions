@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "dev.eoinmotherway.eurocatmenus",
   "name": "Eurocat Menus",
-  "version": "$version$",
+  "version": "0.3.0",
   "developer": "Eoin Motherway",
   "description": "Replaces the vatSys menu bar with the Eurocat menus.",
   "license": "MIT",

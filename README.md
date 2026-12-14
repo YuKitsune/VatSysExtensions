@@ -376,7 +376,7 @@ Add an `extension.json` file (the manifest) to the extension project:
   "schemaVersion": 1,
   "id": "dev.example.my-extension",
   "name": "My Extension",
-  "version": "$version$",
+  "version": "1.0.0",
   "developer": "Example Developer",
   "description": "Does a useful thing.",
   "license": "MIT",
@@ -387,7 +387,7 @@ Add an `extension.json` file (the manifest) to the extension project:
 }
 ```
 
-When the project builds, the `VatSysExtensions.Hosting` package writes `extension.json` to the output directory, and puts the version of the build in place of `$version$`.
+When the project builds, the `VatSysExtensions.Hosting` package copies `extension.json` to the output directory. The manifest is the only place that has the version of the extension. The build does not set a version on the assembly. When you package the extension, the `Pack` task of the [`VatSysExtensions.Fallout`](source/VatSysExtensions.Fallout) package sets the version in the manifest of the package.
 
 | Property | Required | Description |
 |---|---|---|
@@ -410,16 +410,6 @@ An extension is a directory that contains `extension.json` and the extension fil
 Merge the dependencies of the extension (including the VatSysExtensions packages) into the extension assembly, for example with ILRepack. Other extensions can use different versions of the same dependencies. Keep Harmony (`0Harmony.dll`) as a separate file.
 
 The [`VatSysExtensions.Fallout`](source/VatSysExtensions.Fallout) package has build tasks that merge the dependencies, make the `.vsext` package, and install the extension to a profile.
-
-#### Analyzer
-
-The `VatSysExtensions.Hosting` package contains an analyzer. The `VSE0001` warning shows on each class that implements `IPlugin` in a project that references the package. The other packages do not contain the analyzer. vatSys loads these classes only at startup, and cannot unload them. Implement `IExtension` in its place. To keep a plugin, suppress the warning for that class:
-
-```csharp
-#pragma warning disable VSE0001
-public class MyPlugin : IPlugin
-#pragma warning restore VSE0001
-```
 
 #### Notes
 

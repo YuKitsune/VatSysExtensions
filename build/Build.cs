@@ -143,10 +143,8 @@ class Build : FalloutBuild
         .DependsOn(DownloadVatSys)
         .Executes(() =>
         {
-            var version = GetSemanticVersion();
             Log.Information(
-                "Building version {Version} with configuration {Configuration} to {OutputDirectory}",
-                version,
+                "Building with configuration {Configuration} to {OutputDirectory}",
                 Configuration,
                 BuildOutputDirectory);
 
@@ -156,10 +154,6 @@ class Build : FalloutBuild
                     .SetProjectFile(GetLibraryProjectPath(library))
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(BuildOutputDirectory)
-                    .SetVersion(version)
-                    .SetAssemblyVersion(GetMajorMinorPatch())
-                    .SetFileVersion(GetMajorMinorPatch())
-                    .SetInformationalVersion(version)
                     .SetProperty("VatSysPath", VatSysExePath.Parent.Parent));
             }
         });
@@ -180,10 +174,7 @@ class Build : FalloutBuild
                     .SetProject(GetLibraryProjectPath(library))
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(PackageOutputDirectory)
-                    .SetVersion(version)
-                    .SetAssemblyVersion(GetMajorMinorPatch())
-                    .SetFileVersion(GetMajorMinorPatch())
-                    .SetInformationalVersion(version)
+                    .SetProperty("PackageVersion", version)
                     .SetProperty("VatSysPath", VatSysExePath.Parent.Parent));
             }
         });
@@ -193,14 +184,12 @@ class Build : FalloutBuild
         .DependsOn(DownloadVatSys)
         .Executes(() =>
         {
-            var version = GetSemanticVersion();
             foreach (var plugin in Plugins)
             {
                 var outputDirectory = GetPluginBuildOutputDirectory(plugin);
                 Log.Information(
-                    "Building {Plugin} version {Version} with configuration {Configuration} to {OutputDirectory}",
+                    "Building {Plugin} with configuration {Configuration} to {OutputDirectory}",
                     plugin,
-                    version,
                     Configuration,
                     outputDirectory);
 
@@ -208,10 +197,6 @@ class Build : FalloutBuild
                     .SetProjectFile(RootDirectory / "source" / plugin / $"{plugin}.csproj")
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(outputDirectory)
-                    .SetVersion(version)
-                    .SetAssemblyVersion(GetMajorMinorPatch())
-                    .SetFileVersion(GetMajorMinorPatch())
-                    .SetInformationalVersion(version)
                     .SetProperty("VatSysPath", VatSysExePath.Parent.Parent));
             }
         });
@@ -271,7 +256,7 @@ class Build : FalloutBuild
             {
                 if (Extensions.Contains(plugin))
                 {
-                    ExtensionBuildTasks.Pack(GetPluginBuildOutputDirectory(plugin), PluginArtifactsDirectory);
+                    ExtensionBuildTasks.Pack(GetPluginBuildOutputDirectory(plugin), PluginArtifactsDirectory, GetSemanticVersion());
                     continue;
                 }
 
@@ -407,6 +392,4 @@ class Build : FalloutBuild
 
         return exactTag != null ? exactTag.TrimStart('v') : "0.0.0-local";
     }
-
-    string GetMajorMinorPatch() => GetSemanticVersion().Split('-')[0];
 }

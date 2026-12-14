@@ -45,6 +45,7 @@ sealed class LoadedExtension(ExtensionManifest manifest, string sourcePath)
     const string StartMethodName = "StartAsync";
     const string StopMethodName = "StopAsync";
 
+    Assembly? _assembly;
     object? _runner;
     MethodInfo? _startMethod;
     MethodInfo? _stopMethod;
@@ -101,6 +102,10 @@ sealed class LoadedExtension(ExtensionManifest manifest, string sourcePath)
         if (_runner is null)
             LoadAssembly();
 
+        // Another build of the extension can be the last that loaded. Make the views of this build use its own XAML.
+        if (!WpfResourceAssemblies.Use(_assembly!))
+            Log.Add(LogLevel.Warning, "ExtensionHost", "Cannot select the XAML resources of this build. The views can use the resources of another build.");
+
         return Invoke(() => (Task)_startMethod!.Invoke(_runner, [cancellationToken]));
     }
 
@@ -146,6 +151,7 @@ sealed class LoadedExtension(ExtensionManifest manifest, string sourcePath)
         var startMethod = GetMethod(runnerType, StartMethodName);
         var stopMethod = GetMethod(runnerType, StopMethodName);
         _runner = Invoke(() => Activator.CreateInstance(runnerType, extensionType, Id, Manifest.EntryAssemblyPath, log));
+        _assembly = assembly;
         _startMethod = startMethod;
         _stopMethod = stopMethod;
     }
