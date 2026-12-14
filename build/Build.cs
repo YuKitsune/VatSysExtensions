@@ -159,7 +159,7 @@ class Build : FalloutBuild
             foreach (var library in Libraries)
             {
                 DotNetTasks.DotNetBuild(s => s
-                    .SetProjectFile(GetLibraryProjectPath(library))
+                    .SetProjectFile(GetProjectPath(library))
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(BuildOutputDirectory)
                     .SetProperty("VatSysPath", VatSysExePath.Parent.Parent));
@@ -179,7 +179,7 @@ class Build : FalloutBuild
             foreach (var library in Libraries.Concat(BuildLibraries))
             {
                 DotNetTasks.DotNetPack(s => s
-                    .SetProject(GetLibraryProjectPath(library))
+                    .SetProject(GetProjectPath(library))
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(PackageOutputDirectory)
                     .SetProperty("PackageVersion", version)
@@ -202,7 +202,7 @@ class Build : FalloutBuild
                     outputDirectory);
 
                 DotNetTasks.DotNetBuild(s => s
-                    .SetProjectFile(RootDirectory / "source" / plugin / $"{plugin}.csproj")
+                    .SetProjectFile(GetProjectPath(plugin))
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(outputDirectory)
                     .SetProperty("VatSysPath", VatSysExePath.Parent.Parent));
@@ -222,9 +222,10 @@ class Build : FalloutBuild
         .Description("Uninstalls the plugins and the extensions from the profile, or from the vatSys plugins directory.")
         .Executes(() => RunWithFileAccess(() =>
         {
+            Configuration[] configurations = [Configuration.Debug, Configuration.Release];
             foreach (var plugin in Plugins)
             {
-                foreach (var configuration in new[] { Configuration.Debug, Configuration.Release })
+                foreach (var configuration in configurations)
                 {
                     var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(plugin, configuration);
                     pluginDirectory.DeleteDirectory();
@@ -244,6 +245,7 @@ class Build : FalloutBuild
                 // CreateOrCleanDirectory also creates the parent directories
                 var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(plugin, Configuration);
                 pluginDirectory.CreateOrCleanDirectory();
+                
                 foreach (var file in GetPluginBuildOutputDirectory(plugin).GetFiles())
                     file.CopyToDirectory(pluginDirectory, ExistsPolicy.MergeAndOverwrite);
 
@@ -262,7 +264,10 @@ class Build : FalloutBuild
             {
                 if (Extensions.Contains(plugin))
                 {
-                    ExtensionBuildTasks.Pack(GetPluginBuildOutputDirectory(plugin), PluginArtifactsDirectory, GetSemanticVersion());
+                    ExtensionBuildTasks.Pack(
+                        GetPluginBuildOutputDirectory(plugin),
+                        PluginArtifactsDirectory,
+                        GetSemanticVersion());
                     continue;
                 }
 
@@ -400,7 +405,7 @@ class Build : FalloutBuild
     // Each plugin has its own directories, so that each plugin has its own binary and zip archive
     AbsolutePath GetPluginBuildOutputDirectory(string plugin) => TemporaryDirectory / "build-plugin" / plugin;
 
-    AbsolutePath GetLibraryProjectPath(string library) => RootDirectory / "source" / library / $"{library}.csproj";
+    AbsolutePath GetProjectPath(string library) => RootDirectory / "source" / library / $"{library}.csproj";
 
     AbsolutePath GetPluginPackageDirectory(string plugin) => TemporaryDirectory / "package-plugin" / plugin;
 
