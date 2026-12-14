@@ -1,6 +1,4 @@
 using System.IO.Compression;
-using System.Reflection.Metadata;
-using System.Reflection.PortableExecutable;
 using System.Text.Json;
 using Fallout.Common.IO;
 using Fallout.Common.Tools.ILRepack;
@@ -22,7 +20,6 @@ public static class ExtensionBuildTasks
 
     /// <summary>
     /// Merges the dependencies in the output directory into the main assembly with ILRepack, and deletes the merged files.
-    /// The analyzers and the source generators are not merged.
     /// </summary>
     /// <remarks>
     /// The build project must download the ILRepack tool. Add <c>&lt;PackageDownload Include="ILRepack" Version="[2.0.44]" /&gt;</c>
@@ -41,7 +38,6 @@ public static class ExtensionBuildTasks
         var assembliesToMerge = outputDirectory
             .GlobFiles("*.dll")
             .Where(a => a != mainAssembly && !separate.Contains(a.Name))
-            .Where(a => !IsAnalyzer(a))
             .ToArray();
 
         if (assembliesToMerge.Length == 0)
@@ -64,22 +60,6 @@ public static class ExtensionBuildTasks
 
         foreach (var assembly in assembliesToMerge)
             assembly.DeleteFile();
-    }
-
-    // An analyzer or a source generator references Microsoft.CodeAnalysis. It runs in the compiler, and not in vatSys.
-    // A project reference to an analyzer can put it in the output directory, but the directory does not contain
-    // Microsoft.CodeAnalysis, thus ILRepack cannot merge it.
-    static bool IsAnalyzer(AbsolutePath assemblyPath)
-    {
-        using var stream = File.OpenRead(assemblyPath);
-        using var peReader = new PEReader(stream);
-        if (!peReader.HasMetadata)
-            return false;
-
-        var metadata = peReader.GetMetadataReader();
-        return metadata.AssemblyReferences
-            .Select(handle => metadata.GetString(metadata.GetAssemblyReference(handle).Name))
-            .Any(name => name.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal));
     }
 
     /// <summary>
