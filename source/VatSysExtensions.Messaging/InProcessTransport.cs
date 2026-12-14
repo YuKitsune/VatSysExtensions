@@ -33,14 +33,17 @@ namespace VatSysExtensions.Messaging;
 /// </remarks>
 public class InProcessTransport : IMessageTransport
 {
-    // The slot names keep the old library name (vatSysToolbox), so that the plugins that use vatSysToolbox and the
-    // plugins that use VatSysExtensions share the same mailboxes. Do not change them.
-
     // Value: ConcurrentDictionary<string, SharedMailbox>. The key is the mailbox name.
-    const string MailboxesSlotName = "vatSysToolbox.Messaging.InProcess.v1.Mailboxes";
+    const string MailboxesSlotName = "VatSysExtensions.Messaging.InProcess.v1.Mailboxes";
 
     // Value: ConcurrentDictionary<string, bool>. The keys are the names of the open mailboxes. The values are not used.
-    const string OpenMailboxesSlotName = "vatSysToolbox.Messaging.InProcess.v1.OpenMailboxes";
+    const string OpenMailboxesSlotName = "VatSysExtensions.Messaging.InProcess.v1.OpenMailboxes";
+
+    // The slots of vatSysToolbox, the old name of this library. They have the same contract as the slots above. The
+    // plugins that use vatSysToolbox use only these slots. This transport uses both sets of slots, so that the plugins
+    // that use vatSysToolbox and the plugins that use this library can send messages to each other.
+    const string LegacyMailboxesSlotName = "vatSysToolbox.Messaging.InProcess.v1.Mailboxes";
+    const string LegacyOpenMailboxesSlotName = "vatSysToolbox.Messaging.InProcess.v1.OpenMailboxes";
 
     // The values are strings, except PayloadKey, which is a byte array.
     const string IdKey = "Id";
@@ -52,21 +55,41 @@ public class InProcessTransport : IMessageTransport
     const string CorrelationIdKey = "CorrelationId";
     const string ErrorKey = "Error";
 
-    readonly ConcurrentDictionary<string, SharedMailbox> _mailboxes = GetOrCreateSlot<ConcurrentDictionary<string, SharedMailbox>>(MailboxesSlotName);
-    readonly ConcurrentDictionary<string, bool> _openMailboxes = GetOrCreateSlot<ConcurrentDictionary<string, bool>>(OpenMailboxesSlotName);
+    readonly ConcurrentDictionary<string, SharedMailbox> _mailboxes =
+        GetOrCreateSlot<ConcurrentDictionary<string, SharedMailbox>>(MailboxesSlotName);
+
+    readonly ConcurrentDictionary<string, bool> _openMailboxes =
+        GetOrCreateSlot<ConcurrentDictionary<string, bool>>(OpenMailboxesSlotName);
+
+    readonly ConcurrentDictionary<string, SharedMailbox> _legacyMailboxes =
+        GetOrCreateSlot<ConcurrentDictionary<string, SharedMailbox>>(LegacyMailboxesSlotName);
+
+    readonly ConcurrentDictionary<string, bool> _legacyOpenMailboxes =
+        GetOrCreateSlot<ConcurrentDictionary<string, bool>>(LegacyOpenMailboxesSlotName);
 
     /// <inheritdoc/>
     public IMailbox OpenMailbox(string mailboxName)
     {
+        // Open the mailbox in both sets of slots, so that the plugins that use either set can find it
+        if (!_legacyOpenMailboxes.TryAdd(mailboxName, true))
+        {
+            throw new MessagingException($"The mailbox {mailboxName} is already open.");
+        }
+
         if (!_openMailboxes.TryAdd(mailboxName, true))
         {
+            _legacyOpenMailboxes.TryRemove(mailboxName, out _);
             throw new MessagingException($"The mailbox {mailboxName} is already open.");
         }
 
         return new Mailbox(
             mailboxName,
             GetOrCreateMailbox(mailboxName),
-            () => _openMailboxes.TryRemove(mailboxName, out _));
+            () =>
+            {
+                _openMailboxes.TryRemove(mailboxName, out _);
+                _legacyOpenMailboxes.TryRemove(mailboxName, out _);
+            });
     }
 
     /// <inheritdoc/>
@@ -85,7 +108,8 @@ public class InProcessTransport : IMessageTransport
     /// <inheritdoc/>
     public void Broadcast(Envelope envelope)
     {
-        foreach (var mailboxName in _openMailboxes.Keys)
+        // A mailbox can be open in both sets of slots. Send the envelope to it only one time.
+        foreach (var mailboxName in _openMailboxes.Keys.Union(_legacyOpenMailboxes.Keys))
         {
             if (mailboxName != envelope.Sender)
                 Enqueue(mailboxName, envelope);
@@ -106,11 +130,19 @@ public class InProcessTransport : IMessageTransport
         mailbox.Item2.Release();
     }
 
+    // Each mailbox has one queue, and both sets of slots contain it, so that the envelopes from all the plugins go into
+    // the same queue. The plugins that use vatSysToolbox see only the legacy slot. Thus, if the legacy slot has a queue
+    // for the mailbox, that queue is the queue of the mailbox.
     SharedMailbox GetOrCreateMailbox(string mailboxName)
     {
-        return _mailboxes.GetOrAdd(
+        var mailbox = _legacyMailboxes.GetOrAdd(
             mailboxName,
-            _ => Tuple.Create(new ConcurrentQueue<SharedEnvelope>(), new SemaphoreSlim(0)));
+            name => _mailboxes.GetOrAdd(
+                name,
+                _ => Tuple.Create(new ConcurrentQueue<SharedEnvelope>(), new SemaphoreSlim(0))));
+
+        _mailboxes[mailboxName] = mailbox;
+        return mailbox;
     }
 
     static T GetOrCreateSlot<T>(string slotName) where T : class, new()
