@@ -1,0 +1,25 @@
+<Project>
+
+  <!-- The settings of all the projects in this directory -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!-- The metadata of the NuGet packages. Each package sets its own ID, title, description, and tags. -->
+  <PropertyGroup>
+    <Authors>Eoin Motherway</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/YuKitsune/vatSysToolbox</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/YuKitsune/vatSysToolbox</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <!-- The path of vatSys.exe. The default is the vatSys that the vatSys installer writes to the registry. -->
+  <PropertyGroup>
+    <VatSysExePath Condition="'$(VatSysExePath)' == ''">$(registry:HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys@Path)\bin\vatSys.exe</VatSysExePath>
+  </PropertyGroup>
+
+</Project>

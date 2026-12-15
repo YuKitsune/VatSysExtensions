@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- Copies the extension.json file of the project to the output directory -->
+  <Target Name="WriteExtensionManifest" AfterTargets="Build" Condition="Exists('$(MSBuildProjectDirectory)\extension.json')">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\extension.json"
+          DestinationFolder="$(OutDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

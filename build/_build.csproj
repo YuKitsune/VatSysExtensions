@@ -21,4 +21,9 @@
     <PackageDownload Include="ILRepack" Version="[2.0.44]" />
   </ItemGroup>
 
+  <!-- The build uses the build tasks of this repository -->
+  <ItemGroup>
+    <ProjectReference Include="..\source\VatSysExtensions.Fallout\VatSysExtensions.Fallout.csproj" />
+  </ItemGroup>
+
 </Project>
