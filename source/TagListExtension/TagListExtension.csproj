@@ -8,9 +8,6 @@
         <UseWPF>true</UseWPF>
     </PropertyGroup>
 
-    <PropertyGroup>
-        <VatSysPath Condition="'$(VatSysPath)' == ''">$(registry:HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys@Path)</VatSysPath>
-    </PropertyGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\VatSysExtensions.Core\VatSysExtensions.Core.csproj" />
@@ -35,7 +32,7 @@
         <Reference Include="PresentationFramework" />
         <Reference Include="System.Drawing" />
         <Reference Include="vatSys">
-            <HintPath>$(VatSysPath)\bin\vatSys.exe</HintPath>
+            <HintPath>$(VatSysExePath)</HintPath>
             <Private>False</Private>
         </Reference>
         <Reference Include="System.Windows.Forms" />

@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <PackageId>VatSysExtensions.Hosting</PackageId>
     <Title>vatSys Extensions Hosting</Title>
-    <Description>Makes vatSys extensions: plugins that the vatSys Extension Host can start and stop while vatSys runs.</Description>
+    <Description>Hosting framework for creating vatSys extensions.</Description>
     <PackageTags>vatsys;vatsim;plugin;extension</PackageTags>
   </PropertyGroup>
 

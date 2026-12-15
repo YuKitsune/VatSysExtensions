@@ -1,6 +1,6 @@
 # vatSys Extensions Core
 
-The error window, the time provider, background work, and configuration files for vatSys plugins and extensions. The other VatSysExtensions packages use it.
+A basic set of helpers and abstractions: the error window, the time provider, background work, and configuration files. The other VatSysExtensions packages use it.
 
 ```shell
 dotnet add package VatSysExtensions.Core

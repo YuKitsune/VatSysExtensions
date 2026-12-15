@@ -1,12 +1,38 @@
 # vatSys Extensions Hosting
 
-Makes vatSys extensions: plugins that the vatSys Extension Host loads, starts, and stops while vatSys runs.
+Hosting framework for creating vatSys extensions.
 
 ```shell
 dotnet add package VatSysExtensions.Hosting
 ```
 
-vatSys loads its plugins only at startup, and it cannot unload them. An **extension** is a plugin that the [vatSys Extension Host](../VatSysExtensionHost) loads, starts, and stops while vatSys runs. You can enable, disable, and reload an extension without a restart of vatSys. The other packages do not need extensions: you can use them in a normal `IPlugin` plugin.
+## What is an extension?
+
+A vatSys **plugin** is a class that implements `IPlugin`. vatSys loads plugins once when it starts. vatSys alone cannot stop or unload a plugin. To use a new build of a plugin, you must restart vatSys.
+
+An **extension** is a class that implements `IExtension`. The [vatSys Extension Host](../VatSysExtensionHost) loads the extensions. The extension host is a normal vatSys plugin. It starts the extensions when vatSys starts, and it can stop, start, and reload each extension while vatSys runs.
+
+```mermaid
+flowchart LR
+    vatSys["vatSys"]
+
+    subgraph Plugins["Plugins (IPlugin)"]
+        Plugin["A plugin"]
+        Host["vatSys Extension Host"]
+    end
+
+    subgraph Extensions["Extensions (IExtension)"]
+        ExtensionA["An extension"]
+        ExtensionB["Another extension"]
+    end
+
+    vatSys -- "Loads one time, when vatSys starts" --> Plugin
+    vatSys -- "Loads one time, when vatSys starts" --> Host
+    Host -- "Starts, stops, and reloads while vatSys runs" --> ExtensionA
+    Host -- "Starts, stops, and reloads while vatSys runs" --> ExtensionB
+```
+
+Both are in the vatSys plugin directories, and both can use the other VatSysExtensions packages.
 
 To use extensions, install the extension host (see [its README](../VatSysExtensionHost)), and put each extension in a vatSys plugin directory: `<profile>\Plugins` or `<vatSys directory>\bin\Plugins`.
 
@@ -57,7 +83,10 @@ Add an `extension.json` file (the manifest) to the extension project:
 }
 ```
 
-When the project builds, the `VatSysExtensions.Hosting` package copies `extension.json` to the output directory. The manifest is the only place that has the version of the extension. The build does not set a version on the assembly. When you package the extension, the `Pack` task of the [`VatSysExtensions.Fallout`](../VatSysExtensions.Fallout) package sets the version in the manifest of the package.
+When the project builds, the `VatSysExtensions.Hosting` package copies `extension.json` to the output directory. When you package the extension, the `Pack` task of the [`VatSysExtensions.Fallout`](../VatSysExtensions.Fallout) package sets the version in the manifest of the package.
+
+> [!NOTE]
+> The build does not set a version on the assembly. The manifest is the only place that has the version of the extension.
 
 | Property | Required | Description |
 |---|---|---|
@@ -77,7 +106,7 @@ When the project builds, the `VatSysExtensions.Hosting` package copies `extensio
 
 An extension is a directory that contains `extension.json` and the extension files, or a `.vsext` package. A `.vsext` package is a zip file of that directory, with `extension.json` at its root.
 
-Put the dependencies of the extension in the same directory as the extension assembly. The extension host loads them from that directory, and other extensions can use different versions of the same dependencies. You can also merge the dependencies into the extension assembly (for example, with ILRepack). If you merge them, keep Harmony (`0Harmony.dll`) as a separate file.
+Put the dependencies of the extension in the same directory as the extension assembly. The extension host loads them from that directory, and other extensions can use different versions of the same dependencies. You can also merge the dependencies into the extension assembly (for example, with ILRepack).
 
 The [`VatSysExtensions.Fallout`](../VatSysExtensions.Fallout) package has build tasks that make the `.vsext` package, and install the extension to a profile.
 

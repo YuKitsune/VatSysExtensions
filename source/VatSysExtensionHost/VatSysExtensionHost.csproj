@@ -8,9 +8,6 @@
         <UseWPF>true</UseWPF>
     </PropertyGroup>
 
-    <PropertyGroup>
-        <VatSysPath Condition="'$(VatSysPath)' == ''">$(registry:HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys@Path)</VatSysPath>
-    </PropertyGroup>
 
     <ItemGroup>
       <!-- The UI of the Extension Manager. The host does not reference VatSysExtensions.Hosting: it calls the extensions with reflection. -->
@@ -40,7 +37,7 @@
         <Reference Include="System.IO.Compression.FileSystem" />
         <Reference Include="System.Net.Http" />
         <Reference Include="vatSys">
-            <HintPath>$(VatSysPath)\bin\vatSys.exe</HintPath>
+            <HintPath>$(VatSysExePath)</HintPath>
             <Private>False</Private>
         </Reference>
         <Reference Include="System.Windows.Forms" />

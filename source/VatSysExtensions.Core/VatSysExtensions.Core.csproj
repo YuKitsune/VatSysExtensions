@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <PackageId>VatSysExtensions.Core</PackageId>
     <Title>vatSys Extensions Core</Title>
-    <Description>The error window, the clock, configuration files, and background work for vatSys plugins.</Description>
+    <Description>A basic set of helpers and abstractions for vatSys plugins.</Description>
     <PackageTags>vatsys;vatsim;plugin</PackageTags>
   </PropertyGroup>
 
@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <Reference Include="vatSys">
-      <HintPath>$(VatSysPath)\bin\vatSys.exe</HintPath>
+      <HintPath>$(VatSysExePath)</HintPath>
       <Private>False</Private>
     </Reference>
   </ItemGroup>

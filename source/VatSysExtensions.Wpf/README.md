@@ -1,6 +1,6 @@
 # vatSys Extensions WPF
 
-Shows WPF views in vatSys windows, with the styles, the colours, and the fonts of the vatSys profile.
+Support for WPF views in vatSys windows, with the styles, the colours, and the fonts of the vatSys profile.
 
 ```shell
 dotnet add package VatSysExtensions.Wpf

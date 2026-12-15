@@ -1,8 +1,6 @@
 using System;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using System.Net.Http;
 using System.Runtime.Versioning;
 using Fallout.Common;
 using Fallout.Common.CI.GitHubActions;
@@ -88,7 +86,7 @@ class Build : FalloutBuild
     AbsolutePath PluginArtifactsDirectory => TemporaryDirectory / "plugin-artifacts";
 
     // vatSys paths
-    [Parameter("Path to the vatSys installation")]
+    [Parameter("Path to vatSys.exe. If empty, the build downloads vatSys.")]
     AbsolutePath VatSysPath { get; }
     AbsolutePath VatSysSetupDirectory => TemporaryDirectory / "vatsys-setup";
     AbsolutePath VatSysExePath => VatSysPath ?? VatSysSetupDirectory / "bin" / "vatSys.exe";
@@ -100,35 +98,7 @@ class Build : FalloutBuild
 
     Target DownloadVatSys => _ => _
         .OnlyWhenStatic(() => VatSysPath == null && !VatSysExePath.FileExists())
-        .Executes(async () =>
-        {
-            var vatSysSetupUrl = "https://vatsys.sawbe.com/downloads/vatSysSetup.zip";
-            var zipPath = TemporaryDirectory / "vatSysSetup.zip";
-            var msiPath = TemporaryDirectory / "vatSysSetup.msi";
-
-            Log.Information("Downloading vatSys from {Url}", vatSysSetupUrl);
-            using var httpClient = new HttpClient();
-            var response = await httpClient.GetAsync(vatSysSetupUrl);
-            response.EnsureSuccessStatusCode();
-            await using var fileStream = File.Create(zipPath);
-            await response.Content.CopyToAsync(fileStream);
-            fileStream.Close();
-
-            Log.Information("Extracting vatSysSetup.zip");
-            ZipFile.ExtractToDirectory(zipPath, TemporaryDirectory, overwriteFiles: true);
-
-            Log.Information("Extracting vatSysSetup.msi");
-            VatSysSetupDirectory.CreateOrCleanDirectory();
-
-            // Use msiexec to extract the MSI contents
-            var msiExtractProcess = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "msiexec",
-                Arguments = $"/a \"{msiPath}\" /qn TARGETDIR=\"{VatSysSetupDirectory}\"",
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            });
+        .Executes(() => VatSysBuildTasks.DownloadVatSys(VatSysSetupDirectory));
 
             if (msiExtractProcess != null)
             {
@@ -162,7 +132,7 @@ class Build : FalloutBuild
                     .SetProjectFile(GetProjectPath(library))
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(BuildOutputDirectory)
-                    .SetProperty("VatSysPath", VatSysExePath.Parent.Parent));
+                    .SetProperty("VatSysExePath", VatSysExePath));
             }
         });
 
@@ -183,7 +153,7 @@ class Build : FalloutBuild
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(PackageOutputDirectory)
                     .SetProperty("PackageVersion", version)
-                    .SetProperty("VatSysPath", VatSysExePath.Parent.Parent));
+                    .SetProperty("VatSysExePath", VatSysExePath));
             }
         });
 
@@ -205,7 +175,7 @@ class Build : FalloutBuild
                     .SetProjectFile(GetProjectPath(plugin))
                     .SetConfiguration(Configuration)
                     .SetOutputDirectory(outputDirectory)
-                    .SetProperty("VatSysPath", VatSysExePath.Parent.Parent));
+                    .SetProperty("VatSysExePath", VatSysExePath));
             }
         });
 

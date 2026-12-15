@@ -1,6 +1,6 @@
 # vatSys Extensions Messaging
 
-Sends messages, requests, and broadcasts between the plugins and the extensions in the same vatSys process.
+Inter-plugin messaging: messages, requests, and broadcasts between the plugins and the extensions in the same vatSys process.
 
 ```shell
 dotnet add package VatSysExtensions.Messaging

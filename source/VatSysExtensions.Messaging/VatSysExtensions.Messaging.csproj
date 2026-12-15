@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <PackageId>VatSysExtensions.Messaging</PackageId>
     <Title>vatSys Extensions Messaging</Title>
-    <Description>Sends messages, requests, and broadcasts between vatSys plugins in the same vatSys process.</Description>
+    <Description>Inter-plugin messaging for vatSys plugins.</Description>
     <PackageTags>vatsys;vatsim;plugin;messaging</PackageTags>
   </PropertyGroup>
 

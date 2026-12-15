@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <PackageId>VatSysExtensions.Wpf</PackageId>
     <Title>vatSys Extensions WPF</Title>
-    <Description>Shows WPF views in vatSys windows, with the styles, the colours, and the fonts of the vatSys profile.</Description>
+    <Description>Support for WPF views in vatSys windows.</Description>
     <PackageTags>vatsys;vatsim;plugin;wpf</PackageTags>
   </PropertyGroup>
 
@@ -30,7 +30,7 @@
     <Reference Include="PresentationFramework" />
     <Reference Include="System.Drawing" />
     <Reference Include="vatSys">
-      <HintPath>$(VatSysPath)\bin\vatSys.exe</HintPath>
+      <HintPath>$(VatSysExePath)</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="System.Windows.Forms" />

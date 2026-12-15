@@ -17,8 +17,9 @@
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 
+  <!-- The path of vatSys.exe. The default is the vatSys that the vatSys installer writes to the registry. -->
   <PropertyGroup>
-    <VatSysPath Condition="'$(VatSysPath)' == ''">$(registry:HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys@Path)</VatSysPath>
+    <VatSysExePath Condition="'$(VatSysExePath)' == ''">$(registry:HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys@Path)\bin\vatSys.exe</VatSysExePath>
   </PropertyGroup>
 
 </Project>
