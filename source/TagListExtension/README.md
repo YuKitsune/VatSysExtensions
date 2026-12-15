@@ -38,8 +38,13 @@ The plugin sends these messages to all plugins:
 | `dev.eoinmotherway.tag-list.opened` | The Tag List is shown. |
 | `dev.eoinmotherway.tag-list.closed` | The Tag List is hidden. |
 
-## Extension
+## Extension and plugin
 
-This plugin is a vatSys extension. Only the [vatSys Extension Host](../VatSysExtensionHost) can load it, and it can start and stop while vatSys runs. vatSys cannot load it.
+This example builds as a vatSys extension (`TagListExtension`) and as a normal vatSys plugin (`TagListPlugin`). Install only one of them.
 
-To install it, put the build output (the directory with `extension.json`) or the `.vsext` package in `<profile>\Plugins`. The `Install` build target does this. The extension host starts the extension when vatSys starts. To start, stop, or reload it, open the Extension Manager from the vatSys **Settings** menu.
+- **Extension:** only the [vatSys Extension Host](../VatSysExtensionHost) can load it, and it can start and stop while vatSys runs. Put the build output (the directory with `extension.json`) or the `.vsext` package in `<profile>\Plugins`. The extension host starts the extension when vatSys starts. To start, stop, or reload it, open the Extension Manager from the vatSys **Settings** menu.
+- **Plugin:** vatSys loads it when vatSys starts, without the extension host. Put the build output or the files from the zip file in `<profile>\Plugins`.
+
+A plain build makes the extension. To make the plugin, build with `-p:BuildAsPlugin=true`. The `Plugin` class runs the extension as a plugin (see [VatSysExtensions.Hosting](../VatSysExtensions.Hosting/README.md#ship-an-extension-as-a-plugin)).
+
+The `Install` build target installs the extension. With `--install-examples-as-plugins`, it installs the plugin.

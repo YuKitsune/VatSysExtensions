@@ -24,4 +24,12 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- ExtensionToPluginAdapter runs an extension as a vatSys plugin -->
+  <ItemGroup>
+    <Reference Include="vatSys">
+      <HintPath>$(VatSysExePath)</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
 </Project>

@@ -8,6 +8,15 @@
         <UseWPF>true</UseWPF>
     </PropertyGroup>
 
+    <!--
+        The default build is an extension. With -p:BuildAsPlugin=true, the build is a normal vatSys plugin: the PLUGIN
+        symbol adds the Plugin class, and the assembly is EurocatMenusPlugin.
+    -->
+    <PropertyGroup Condition="'$(BuildAsPlugin)' == 'true'">
+        <DefineConstants>$(DefineConstants);PLUGIN</DefineConstants>
+        <AssemblyName>EurocatMenusPlugin</AssemblyName>
+    </PropertyGroup>
+
 
     <ItemGroup>
       <ProjectReference Include="..\VatSysExtensions.Core\VatSysExtensions.Core.csproj" />
@@ -37,6 +46,7 @@
     <ItemGroup>
         <Reference Include="PresentationCore" />
         <Reference Include="PresentationFramework" />
+        <Reference Include="System.ComponentModel.Composition" />
         <Reference Include="System.Drawing" />
         <Reference Include="vatSys">
             <HintPath>$(VatSysExePath)</HintPath>
@@ -48,7 +58,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Update="extension.json" CopyToOutputDirectory="PreserveNewest" />
+        <!-- Only an extension needs the manifest -->
+        <None Update="extension.json" CopyToOutputDirectory="PreserveNewest" Condition="'$(BuildAsPlugin)' != 'true'" />
     </ItemGroup>
 
 </Project>

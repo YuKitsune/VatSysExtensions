@@ -110,6 +110,25 @@ Put the dependencies of the extension in the same directory as the extension ass
 
 The [`VatSysExtensions.Fallout`](../VatSysExtensions.Fallout) package has build tasks that make the `.vsext` package, and install the extension to a profile.
 
+## Ship an extension as a plugin
+
+Some users do not use the vatSys Extension Host. To give them a normal vatSys plugin from the same code, inherit from `ExtensionToPluginAdapter<TExtension>`, and export the class for vatSys:
+
+```csharp
+#if PLUGIN
+[Export(typeof(IPlugin))]
+public class Plugin() : ExtensionToPluginAdapter<Extension>("dev.example.my-extension", "My Extension");
+#endif
+```
+
+The adapter runs the extension as a plugin, with the same services as in the extension host:
+
+- The extension starts when the vatSys message loop is idle for the first time, and stops when vatSys closes. vatSys cannot unload a plugin, thus you cannot stop or reload it while vatSys runs.
+- The logs go to `System.Diagnostics.Trace`, because vatSys has no log for the plugins. If the start fails, the vatSys error window shows the error.
+- `ExtensionContext.AssemblyPath` is the path of the plugin assembly.
+
+Build the plugin separately from the extension, with a symbol that adds the class (for example, `PLUGIN`). Do not install both builds at the same time: vatSys would run the extension two times. The [example extensions](../TagListExtension) build as both, with the `BuildAsPlugin` MSBuild property.
+
 ## Notes
 
 - .NET Framework cannot unload an assembly. The extension host loads the assemblies from bytes, so that the files are not locked. The assemblies stay in memory until vatSys closes. Thus, each load uses more memory.

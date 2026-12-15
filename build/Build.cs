@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
@@ -74,11 +75,23 @@ class Build : FalloutBuild
     AbsolutePath BuildOutputDirectory => TemporaryDirectory / "build";
     AbsolutePath PackageOutputDirectory => TemporaryDirectory / "package";
 
-    // The plugins. Each name is the name of the project directory, the project, and the assembly.
-    static readonly string[] Plugins = ["EurocatMenusExtension", "TagListExtension", "VatSysExtensionHost"];
+    // A build of a plugin project. Name is the name of the assembly, and of its directory in the plugins directory. An
+    // extension build is packaged as a .vsext file, and the other builds as zip files. BuildAsPlugin builds an example
+    // extension as a normal vatSys plugin.
+    record PluginBuild(string Project, string Name, bool IsExtension, bool BuildAsPlugin = false);
 
-    // The plugins that are extensions. Only the vatSys Extension Host starts them.
-    static readonly string[] Extensions = ["EurocatMenusExtension", "TagListExtension"];
+    // The examples build as an extension and as a plugin, so that the user can choose one
+    static readonly PluginBuild[] PluginBuilds =
+    [
+        new("VatSysExtensionHost", "VatSysExtensionHost", IsExtension: false),
+        new("EurocatMenusExtension", "EurocatMenusExtension", IsExtension: true),
+        new("EurocatMenusExtension", "EurocatMenusPlugin", IsExtension: false, BuildAsPlugin: true),
+        new("TagListExtension", "TagListExtension", IsExtension: true),
+        new("TagListExtension", "TagListPlugin", IsExtension: false, BuildAsPlugin: true)
+    ];
+
+    [Parameter("Install the plugin builds of the examples, in place of the extension builds")]
+    readonly bool InstallExamplesAsPlugins;
 
     const string HarmonyAssemblyFileName = "0Harmony.dll";
 
@@ -146,20 +159,31 @@ class Build : FalloutBuild
         .DependsOn(DownloadVatSys)
         .Executes(() =>
         {
-            foreach (var plugin in Plugins)
+            foreach (var build in PluginBuilds)
             {
-                var outputDirectory = GetPluginBuildOutputDirectory(plugin);
+                var outputDirectory = GetPluginBuildOutputDirectory(build.Name);
                 Log.Information(
                     "Building {Plugin} with configuration {Configuration} to {OutputDirectory}",
-                    plugin,
+                    build.Name,
                     Configuration,
                     outputDirectory);
 
-                DotNetTasks.DotNetBuild(s => s
-                    .SetProjectFile(GetProjectPath(plugin))
-                    .SetConfiguration(Configuration)
-                    .SetOutputDirectory(outputDirectory)
-                    .SetProperty("VatSysExePath", VatSysExePath));
+                DotNetTasks.DotNetBuild(s =>
+                {
+                    s = s
+                        .SetProjectFile(GetProjectPath(build.Project))
+                        .SetConfiguration(Configuration)
+                        .SetOutputDirectory(outputDirectory)
+                        .SetProperty("VatSysExePath", VatSysExePath)
+                        .SetProperty("BuildAsPlugin", build.BuildAsPlugin);
+
+                    // The plugin build has a different assembly name. Give it its own obj directory, so that it does
+                    // not use the files that WPF generated for the extension build. The path is relative, thus each
+                    // project (also the referenced libraries) gets its own directory.
+                    return build.BuildAsPlugin
+                        ? s.SetProperty("IntermediateOutputPath", $@"obj\{build.Name}\")
+                        : s;
+                });
             }
         });
 
@@ -168,8 +192,8 @@ class Build : FalloutBuild
         .DependsOn(CompilePlugin)
         .Executes(() =>
         {
-            foreach (var plugin in Plugins)
-                RepackPluginAssembly(plugin);
+            foreach (var build in PluginBuilds)
+                RepackPluginAssembly(build.Name);
         });
 
     Target Uninstall => _ => _
@@ -177,11 +201,11 @@ class Build : FalloutBuild
         .Executes(() => RunWithFileAccess(() =>
         {
             Configuration[] configurations = [Configuration.Debug, Configuration.Release];
-            foreach (var plugin in Plugins)
+            foreach (var build in PluginBuilds)
             {
                 foreach (var configuration in configurations)
                 {
-                    var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(plugin, configuration);
+                    var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(build.Name, configuration);
                     pluginDirectory.DeleteDirectory();
                     Log.Information("Plugin uninstalled from {Directory}", pluginDirectory);
                 }
@@ -194,13 +218,13 @@ class Build : FalloutBuild
         .DependsOn(Uninstall)
         .Executes(() => RunWithFileAccess(() =>
         {
-            foreach (var plugin in Plugins)
+            foreach (var build in GetBuildsToInstall())
             {
                 // CreateOrCleanDirectory also creates the parent directories
-                var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(plugin, Configuration);
+                var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(build.Name, Configuration);
                 pluginDirectory.CreateOrCleanDirectory();
-                
-                foreach (var file in GetPluginBuildOutputDirectory(plugin).GetFiles())
+
+                foreach (var file in GetPluginBuildOutputDirectory(build.Name).GetFiles())
                     file.CopyToDirectory(pluginDirectory, ExistsPolicy.MergeAndOverwrite);
 
                 Log.Information("Plugin installed to {PluginDirectory}", pluginDirectory);
@@ -214,22 +238,22 @@ class Build : FalloutBuild
         .Executes(() =>
         {
             PluginArtifactsDirectory.CreateOrCleanDirectory();
-            foreach (var plugin in Plugins)
+            foreach (var build in PluginBuilds)
             {
-                if (Extensions.Contains(plugin))
+                if (build.IsExtension)
                 {
                     ExtensionBuildTasks.Pack(
-                        GetPluginBuildOutputDirectory(plugin),
+                        GetPluginBuildOutputDirectory(build.Name),
                         PluginArtifactsDirectory,
                         GetSemanticVersion());
                     continue;
                 }
 
-                var packageDirectory = GetPluginPackageDirectory(plugin);
-                var zipPath = PluginArtifactsDirectory / $"{plugin}.{GetSemanticVersion()}.zip";
+                var packageDirectory = GetPluginPackageDirectory(build.Name);
+                var zipPath = PluginArtifactsDirectory / $"{build.Name}.{GetSemanticVersion()}.zip";
                 packageDirectory.CreateOrCleanDirectory();
 
-                var files = GetPluginBuildOutputDirectory(plugin).GetFiles().Where(f => f.Extension != ".pdb");
+                var files = GetPluginBuildOutputDirectory(build.Name).GetFiles().Where(f => f.Extension != ".pdb");
                 foreach (var file in files)
                     file.CopyToDirectory(packageDirectory, ExistsPolicy.MergeAndOverwrite);
 
@@ -319,6 +343,13 @@ class Build : FalloutBuild
                 Log.Information("Plugin asset uploaded: {AssetUrl}", artifact.BrowserDownloadUrl);
             }
         });
+
+    // The host, and the examples as extensions or as plugins. Do not install both builds of an example, because they
+    // use the same mailbox, and vatSys would run both.
+    IEnumerable<PluginBuild> GetBuildsToInstall() =>
+        PluginBuilds.Where(build => build.IsExtension
+            ? !InstallExamplesAsPlugins
+            : !build.BuildAsPlugin || InstallExamplesAsPlugins);
 
     // Merges the dependencies of the plugin into the plugin assembly, and deletes the merged files. Harmony stays a separate
     // file, because the copies of Harmony share their state through it.

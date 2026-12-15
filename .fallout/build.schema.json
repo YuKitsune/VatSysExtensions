@@ -136,11 +136,11 @@
         },
         "ProfileName": {
           "type": "string",
-          "description": "Name of the vatSys profile to install the plugins and the extensions to. If empty, they are installed to the vatSys plugins directory for all the profiles (usually in Program Files)."
+          "description": "Name of the vatSys profile to install the plugins and the extensions to. If empty, they are installed to the vatSys plugins directory for all the profiles (usually in Program Files)"
         },
         "VatSysPath": {
           "type": "string",
-          "description": "Path to the vatSys installation"
+          "description": "Path to vatSys.exe. If empty, the build downloads vatSys"
         }
       }
     },

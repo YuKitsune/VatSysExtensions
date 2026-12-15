@@ -29,7 +29,10 @@ namespace EurocatMenusExtension.Views;
 /// </remarks>
 static class PopupMenu
 {
-    static readonly Uri ResourcesUri = new("/EurocatMenusExtension;component/Views/PopupMenuResources.xaml", UriKind.Relative);
+    // The plugin build and the extension build have different assembly names
+    static readonly Uri ResourcesUri = new(
+        $"/{typeof(PopupMenu).Assembly.GetName().Name};component/Views/PopupMenuResources.xaml",
+        UriKind.Relative);
 
     /// <param name="target">The button that opens the menu.</param>
     /// <param name="items">The items in the menu.</param>

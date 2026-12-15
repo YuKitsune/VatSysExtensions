@@ -62,3 +62,5 @@ To install the extension host and the example extensions to a profile (`<profile
 ```shell
 ./build.sh Install --profile-name "My Profile"
 ```
+
+The examples build as extensions and as plugins. `Install` installs the extensions. To install the plugins in their place, add `--install-examples-as-plugins`.
