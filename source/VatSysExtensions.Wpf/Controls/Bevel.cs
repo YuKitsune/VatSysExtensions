@@ -7,23 +7,22 @@ namespace VatSysExtensions.Controls;
 /// <summary>
 /// The brushes and the sizes for the beveled (3D) edges of the vatSys controls.
 /// </summary>
-/// <remarks>
-/// The vatSys Colours.xml file does not have a colour for the bevels.
-/// The colours are the same as the "DarkBlue" and "OffWhite" colours in the default Colours.xml file, and the profile cannot change them.
-/// </remarks>
 public static class Bevel
 {
     /// <summary>
-    /// The brush for the edges that face the light (the top and left edges of a raised control).
-    /// This is the vatSys "OffWhite" colour.
+    /// The opacity of <see cref="LightBrush"/> and <see cref="DarkBrush"/>.
     /// </summary>
-    public static Brush LightBrush = CreateBrush(Color.FromRgb(220, 220, 220));
+    public static float Alpha = 0.4f;
+
+    /// <summary>
+    /// The brush for the edges that face the light (the top and left edges of a raised control).
+    /// </summary>
+    public static Brush LightBrush = CreateBrush(Color.FromScRgb(Alpha, 1, 1, 1));
 
     /// <summary>
     /// The brush for the edges that face away from the light (the bottom and right edges of a raised control).
-    /// This is the vatSys "DarkBlue" colour.
     /// </summary>
-    public static Brush DarkBrush = CreateBrush(Color.FromRgb(0, 0, 96));
+    public static Brush DarkBrush = CreateBrush(Color.FromScRgb(Alpha, 0, 0, 0));
 
     /// <summary>
     /// The width of the bevel on the edges of a control.
