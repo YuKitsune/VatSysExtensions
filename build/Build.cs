@@ -100,22 +100,6 @@ class Build : FalloutBuild
         .OnlyWhenStatic(() => VatSysPath == null && !VatSysExePath.FileExists())
         .Executes(() => VatSysBuildTasks.DownloadVatSys(VatSysSetupDirectory));
 
-            if (msiExtractProcess != null)
-            {
-                await msiExtractProcess.WaitForExitAsync();
-                if (msiExtractProcess.ExitCode != 0)
-                {
-                    var error = await msiExtractProcess.StandardError.ReadToEndAsync();
-                    throw new Exception($"Failed to extract MSI: {error}");
-                }
-            }
-
-            if (!VatSysExePath.FileExists())
-                throw new Exception($"vatSys.exe not found at {VatSysExePath}");
-
-            Log.Information("vatSys.exe extracted to {Path}", VatSysExePath);
-        });
-
     Target Compile => _ => _
         .Description("Compiles the libraries")
         .DependsOn(DownloadVatSys)
