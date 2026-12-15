@@ -1,4 +1,5 @@
 using System.Windows.Forms;
+using VatSysExtensions.Core;
 
 namespace VatSysExtensions.Windows;
 

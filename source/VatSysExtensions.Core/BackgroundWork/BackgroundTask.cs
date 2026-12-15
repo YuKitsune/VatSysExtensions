@@ -1,4 +1,4 @@
-namespace VatSysExtensions.BackgroundWork;
+namespace VatSysExtensions.Core.BackgroundWork;
 
 /// <summary>
 /// Runs a long-running worker that you can start and stop.

@@ -3,7 +3,7 @@ using System.IO;
 using System.Reflection;
 using vatsys;
 
-namespace VatSysExtensions.Configuration;
+namespace VatSysExtensions.Core.Configuration;
 
 /// <summary>
 /// Finds the directory of the vatSys profile.

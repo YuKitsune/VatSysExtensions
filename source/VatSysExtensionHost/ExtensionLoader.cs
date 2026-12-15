@@ -1,7 +1,7 @@
 using System.IO;
 using Microsoft.Extensions.Logging;
-using VatSysExtensions;
-using VatSysExtensions.Configuration;
+using VatSysExtensions.Core;
+using VatSysExtensions.Core.Configuration;
 
 namespace VatSysExtensionHost;
 

@@ -1,32 +1,13 @@
 using System.IO;
 using System.Reflection;
 
-namespace VatSysExtensions.Configuration;
+namespace VatSysExtensions.Core.Configuration;
 
 /// <summary>
-/// Finds the configuration files of a plugin.
+/// Finds the configuration files of a plugin or an extension.
 /// </summary>
 public static class ConfigurationLocator
 {
-    /// <summary>
-    /// Finds a configuration file. This method searches these directories in this sequence:
-    /// <list type="number">
-    ///     <item>Profile\Plugins\Configs\{<paramref name="plugin"/>.Name}</item>
-    ///     <item>Profile\Plugins\Configs</item>
-    ///     <item>Profile\Plugins</item>
-    ///     <item>Profile</item>
-    ///     <item>The directory of the assembly of <paramref name="plugin"/></item>
-    /// </list>
-    /// </summary>
-    /// <param name="plugin">The plugin that uses the file.</param>
-    /// <param name="fileName">The name of the file (for example, <c>Config.json</c>).</param>
-    /// <returns>The full path of the file.</returns>
-    /// <exception cref="FileNotFoundException">The file is not in one of the directories.</exception>
-    public static string LocateConfigurationFile(vatsys.Plugin.IPlugin plugin, string fileName)
-    {
-        return LocateConfigurationFile(plugin.GetType().Assembly, fileName, [plugin.Name]);
-    }
-    
     /// <summary>
     /// Finds a configuration file. This method searches these directories in this sequence:
     /// <list type="number">

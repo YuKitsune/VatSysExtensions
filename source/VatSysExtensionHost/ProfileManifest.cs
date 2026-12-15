@@ -38,9 +38,6 @@ sealed record ProfileManifest(bool AllowUnlisted, IReadOnlyDictionary<string, Pr
 {
     public const string FileName = "extensions.json";
 
-    // The version of the manifest format that this extension host can read
-    const int SupportedSchemaVersion = 1;
-
     static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -114,12 +111,9 @@ sealed record ProfileManifest(bool AllowUnlisted, IReadOnlyDictionary<string, Pr
             throw Invalid(sourceName, $"The file is not valid JSON: {ex.Message}");
         }
 
-        if (file.SchemaVersion != SupportedSchemaVersion)
-        {
-            throw Invalid(
-                sourceName,
-                $"The schema version is {file.SchemaVersion?.ToString() ?? "missing"}. This extension host reads only version {SupportedSchemaVersion}.");
-        }
+        var schemaProblem = ManifestSchema.FindProblem(file.SchemaVersion);
+        if (schemaProblem is not null)
+            throw Invalid(sourceName, schemaProblem);
 
         return file;
     }
@@ -140,7 +134,7 @@ sealed record ProfileManifest(bool AllowUnlisted, IReadOnlyDictionary<string, Pr
     // The file as it is in JSON. Parse checks the values.
     sealed class ManifestFile
     {
-        public int? SchemaVersion { get; set; }
+        public string? SchemaVersion { get; set; }
         public string? Source { get; set; }
         public bool? AllowUnlisted { get; set; }
         public Dictionary<string, RuleFile>? Extensions { get; set; }

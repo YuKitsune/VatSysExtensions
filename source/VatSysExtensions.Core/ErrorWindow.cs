@@ -1,6 +1,4 @@
-using VatSysExtensions.Infrastructure;
-
-namespace VatSysExtensions;
+namespace VatSysExtensions.Core;
 
 /// <summary>
 /// Shows errors to the user in the vatSys error window. It does not write to the log. Use a logger for the
@@ -20,8 +18,8 @@ public interface IErrorWindow
 /// the same error does not flood the error window. You can use this class from all threads.
 /// </summary>
 /// <param name="source">The name that shows with the errors in the vatSys error window.</param>
-/// <param name="clock">Gives the time, to find when a message showed last.</param>
-public class ErrorWindow(string source, IClock clock) : IErrorWindow
+/// <param name="timeProvider">Gives the time, to find when a message showed last.</param>
+public class ErrorWindow(string source, TimeProvider timeProvider) : IErrorWindow
 {
     static readonly TimeSpan RepeatInterval = TimeSpan.FromMinutes(1);
 
@@ -32,7 +30,7 @@ public class ErrorWindow(string source, IClock clock) : IErrorWindow
     {
         lock (_lastShownTimes)
         {
-            var now = clock.UtcNow();
+            var now = timeProvider.GetUtcNow();
 
             if (_lastShownTimes.TryGetValue(message, out var lastShown) &&
                 now - lastShown <= RepeatInterval)

@@ -49,7 +49,7 @@ A profile can contain an `extensions.json` file in its root directory. It tells 
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": "1.0.0",
   "allowUnlisted": true,
   "extensions": {
     "dev.eoinmotherway.tag-list": {
@@ -66,7 +66,7 @@ A profile can contain an `extensions.json` file in its root directory. It tells 
 
 | Property | Description |
 |---|---|
-| `schemaVersion` | The version of the manifest format. It must be `1`. |
+| `schemaVersion` | The version of the manifest format, as a SemVer 2.0 version. The extension host reads the versions `1.x.x`. Use `1.0.0`. |
 | `allowUnlisted` | If `false`, the profile allows only the extensions that it lists. The default is `true`. |
 | `extensions` | The rules for each extension. The key is the ID of the extension. |
 | `extensions.*.policy` | `required`, `optional` (the default), or `disallowed`. If no allowed version of a required extension is installed, the extension host shows an error in the vatSys error window. The extension host does not start a disallowed extension. |
@@ -80,7 +80,7 @@ To change the rules without a profile update, put the manifest on a web server, 
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": "1.0.0",
   "source": "https://example.com/vatsys/extensions.json"
 }
 ```
@@ -89,7 +89,7 @@ The extension host downloads the manifest each time vatSys starts, and keeps a c
 
 ## Extension Manager
 
-Open the vatSys **Tools** menu, and click **Extension Manager**.
+Open the vatSys **Settings** menu, and click **Extension Manager**.
 
 - Click **Add Extension**, and select a `.vsext` file or an `extension.json` file. The extension host loads the extension, but it does not enable it.
 - Click an extension in the list to show its details, its controls, and its log on the right side.
@@ -115,3 +115,13 @@ The extension host does not lock the extension files. To try a change:
 2. Select the extension, and click **Reload**.
 
 To compare a change with the old build, click **Add Extension**, and select the new build. Only one build of an extension can be enabled at a time. **Enable** is not available while another build of the extension is enabled.
+
+## Messages from other plugins
+
+The extension host has the mailbox `dev.eoinmotherway.extension-host` (see [VatSysExtensions.Messaging](../VatSysExtensions.Messaging)). It handles this message:
+
+| Message type | Description |
+|---|---|
+| `dev.eoinmotherway.extension-host.open-extension-manager` | Opens the Extension Manager, or focuses it if it is open. The message has no data. |
+
+The **Extensions** button of the [Eurocat Menus](../EurocatMenusExtension) sends this message.

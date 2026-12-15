@@ -1,17 +1,15 @@
 ﻿<Solution>
-  <Folder Name="/Libraries/">
-    <Project Path="VatSysExtensions.Core/VatSysExtensions.Core.csproj" />
-    <Project Path="VatSysExtensions.Fallout/VatSysExtensions.Fallout.csproj" />
-    <Project Path="VatSysExtensions.Hosting/VatSysExtensions.Hosting.csproj" />
-    <Project Path="VatSysExtensions.Messaging/VatSysExtensions.Messaging.csproj" />
-    <Project Path="VatSysExtensions.Messaging.MediatR/VatSysExtensions.Messaging.MediatR.csproj" />
-    <Project Path="VatSysExtensions.Wpf/VatSysExtensions.Wpf.csproj" />
+  <Folder Name="/Examples/">
+    <Project Path="EurocatMenusExtension/EurocatMenusExtension.csproj" />
+    <Project Path="TagListExtension/TagListExtension.csproj" />
   </Folder>
-  <Folder Name="/Plugins/">
-    <Project Path="EurocatMenusPlugin/EurocatMenusPlugin.csproj" />
-    <Project Path="TagListPlugin/TagListPlugin.csproj" />
-    <Project Path="VatSysExtensionHost/VatSysExtensionHost.csproj" />
-  </Folder>
+  <Project Path="VatSysExtensionHost/VatSysExtensionHost.csproj" />
+  <Project Path="VatSysExtensions.Core/VatSysExtensions.Core.csproj" />
+  <Project Path="VatSysExtensions.Fallout/VatSysExtensions.Fallout.csproj" />
+  <Project Path="VatSysExtensions.Hosting/VatSysExtensions.Hosting.csproj" />
+  <Project Path="VatSysExtensions.Messaging/VatSysExtensions.Messaging.csproj" />
+  <Project Path="VatSysExtensions.Messaging.MediatR/VatSysExtensions.Messaging.MediatR.csproj" />
+  <Project Path="VatSysExtensions.Wpf/VatSysExtensions.Wpf.csproj" />
   <Project Path="../build/_build.csproj">
     <Build Project="false" />
   </Project>

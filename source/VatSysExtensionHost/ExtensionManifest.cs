@@ -36,9 +36,6 @@ sealed record ExtensionManifest(
 {
     public const string FileName = "extension.json";
 
-    // The version of the manifest format that this extension host can read
-    const int SupportedSchemaVersion = 1;
-
     static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -71,12 +68,9 @@ sealed record ExtensionManifest(
             throw Invalid(manifestPath, $"The file is not valid JSON: {ex.Message}");
         }
 
-        if (file.SchemaVersion != SupportedSchemaVersion)
-        {
-            throw Invalid(
-                manifestPath,
-                $"The schema version is {file.SchemaVersion?.ToString() ?? "missing"}. This extension host reads only version {SupportedSchemaVersion}.");
-        }
+        var schemaProblem = ManifestSchema.FindProblem(file.SchemaVersion);
+        if (schemaProblem is not null)
+            throw Invalid(manifestPath, schemaProblem);
 
         var id = Required(manifestPath, file.Id, "id");
         var name = Required(manifestPath, file.Name, "name");
@@ -147,7 +141,7 @@ sealed record ExtensionManifest(
     // The file as it is in JSON. Read checks the values.
     sealed class ManifestFile
     {
-        public int? SchemaVersion { get; set; }
+        public string? SchemaVersion { get; set; }
         public string? Id { get; set; }
         public string? Name { get; set; }
         public string? Version { get; set; }

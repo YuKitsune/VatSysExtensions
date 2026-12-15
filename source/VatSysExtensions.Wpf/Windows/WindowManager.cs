@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Forms;
 using vatsys;
+using VatSysExtensions.Core;
 
 namespace VatSysExtensions.Windows;
 

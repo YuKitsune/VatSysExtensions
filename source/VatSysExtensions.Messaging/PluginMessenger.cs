@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
-using VatSysExtensions.BackgroundWork;
+using VatSysExtensions.Core.BackgroundWork;
+using VatSysExtensions.Core;
 
 namespace VatSysExtensions.Messaging;
 

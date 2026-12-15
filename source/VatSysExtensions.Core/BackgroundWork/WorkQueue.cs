@@ -3,9 +3,8 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
-using VatSysExtensions.Infrastructure;
 
-namespace VatSysExtensions.BackgroundWork;
+namespace VatSysExtensions.Core.BackgroundWork;
 
 /// <summary>
 /// Does the work items one at a time, in the sequence that they were added.
@@ -34,9 +33,8 @@ public class WorkQueue : IAsyncDisposable
     /// </summary>
     public static readonly TimeSpan DefaultStopGracePeriod = TimeSpan.FromSeconds(5);
 
-    readonly IErrorWindow _errorWindow;
     readonly ILogger<WorkQueue> _logger;
-    readonly IClock _clock;
+    readonly TimeProvider _timeProvider;
     readonly TimeSpan _defaultTimeout;
     readonly TimeSpan _stopGracePeriod;
     readonly bool _abandonTimedOutWork;
@@ -51,9 +49,10 @@ public class WorkQueue : IAsyncDisposable
     static readonly TimeSpan WaitWarningThreshold = TimeSpan.FromSeconds(2);
     static readonly TimeSpan ExecutionWarningThreshold = TimeSpan.FromSeconds(5);
 
-    /// <param name="errorWindow">Shows the errors from the work items to the user.</param>
-    /// <param name="logger">Logs the warnings for slow work items and work items that time out.</param>
-    /// <param name="clock">Measures how long a work item waits in the queue.</param>
+    /// <param name="logger">
+    /// Logs the errors from the work items, and the warnings for slow work items and work items that time out.
+    /// </param>
+    /// <param name="timeProvider">Measures how long a work item waits in the queue.</param>
     /// <param name="defaultTimeout">
     /// The timeout for the work items that do not have a timeout. If this is <see langword="null"/>, the queue uses
     /// <see cref="DefaultTimeout"/>. Use <see cref="Timeout.InfiniteTimeSpan"/> for no timeout.
@@ -75,17 +74,15 @@ public class WorkQueue : IAsyncDisposable
     /// the queue are safe to run at the same time.
     /// </param>
     public WorkQueue(
-        IErrorWindow errorWindow,
         ILogger<WorkQueue> logger,
-        IClock clock,
+        TimeProvider timeProvider,
         TimeSpan? defaultTimeout = null,
         TimeSpan? stopGracePeriod = null,
         ChannelOptions? channelOptions = null,
         bool abandonTimedOutWork = false)
     {
-        _errorWindow = errorWindow;
         _logger = logger;
-        _clock = clock;
+        _timeProvider = timeProvider;
         _defaultTimeout = defaultTimeout ?? DefaultTimeout;
         _stopGracePeriod = stopGracePeriod ?? DefaultStopGracePeriod;
         _abandonTimedOutWork = abandonTimedOutWork;
@@ -140,10 +137,10 @@ public class WorkQueue : IAsyncDisposable
 
         // Use only the file name. The full path is the path on the build computer.
         var workItem = description ?? $"{Path.GetFileName(callerFilePath)}:{callerLineNumber}";
-        var enqueueTime = _clock.UtcNow();
+        var enqueueTimestamp = _timeProvider.GetTimestamp();
         return _workQueue.Writer.TryWrite(async shutdownToken =>
         {
-            var waitTime = _clock.UtcNow() - enqueueTime;
+            var waitTime = _timeProvider.GetElapsedTime(enqueueTimestamp);
             if (waitTime > WaitWarningThreshold)
             {
                 _logger.LogWarning("[{WorkItem}] Work item waited {WaitMs}ms in queue", workItem, (long)waitTime.TotalMilliseconds);
@@ -163,7 +160,7 @@ public class WorkQueue : IAsyncDisposable
                     if (_abandonTimedOutWork)
                     {
                         _logger.LogWarning("[{WorkItem}] Work item did not stop {GracePeriodMs}ms after it was cancelled. The work will be abandoned to unblock the queue.", workItem, (long)_stopGracePeriod.TotalMilliseconds);
-                        ReportErrorsFromAbandonedWork(workTask);
+                        LogErrorsFromAbandonedWork(workTask);
                         return;
                     }
 
@@ -184,7 +181,7 @@ public class WorkQueue : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                SafelyReportError(ex);
+                SafelyLogError(ex);
             }
             finally
             {
@@ -228,13 +225,13 @@ public class WorkQueue : IAsyncDisposable
         return completedTask == workTask;
     }
 
-    void ReportErrorsFromAbandonedWork(Task workTask)
+    void LogErrorsFromAbandonedWork(Task workTask)
     {
         // The worker does not wait for an abandoned work item, thus it does not see its exceptions.
         _ = workTask.ContinueWith(
             task =>
             {
-                SafelyReportError(task.Exception!.GetBaseException());
+                SafelyLogError(task.Exception!.GetBaseException());
             },
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
     }
@@ -268,12 +265,12 @@ public class WorkQueue : IAsyncDisposable
         }
     }
 
-    void SafelyReportError(Exception ex)
+    // The errors go to the log, and not to the controller
+    void SafelyLogError(Exception ex)
     {
         try
         {
             _logger.LogError(ex, "A work item failed.");
-            _errorWindow.Show(ex.Message);
         }
         catch
         {

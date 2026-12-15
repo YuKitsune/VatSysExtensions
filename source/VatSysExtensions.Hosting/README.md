@@ -1,0 +1,89 @@
+# vatSys Extensions Hosting
+
+Makes vatSys extensions: plugins that the vatSys Extension Host loads, starts, and stops while vatSys runs.
+
+```shell
+dotnet add package VatSysExtensions.Hosting
+```
+
+vatSys loads its plugins only at startup, and it cannot unload them. An **extension** is a plugin that the [vatSys Extension Host](../VatSysExtensionHost) loads, starts, and stops while vatSys runs. You can enable, disable, and reload an extension without a restart of vatSys. The other packages do not need extensions: you can use them in a normal `IPlugin` plugin.
+
+To use extensions, install the extension host (see [its README](../VatSysExtensionHost)), and put each extension in a vatSys plugin directory: `<profile>\Plugins` or `<vatSys directory>\bin\Plugins`.
+
+## The extension class
+
+Implement `IExtension`. The class must have a public constructor that has no parameters. The extension assembly must have exactly one class that implements `IExtension`.
+
+```csharp
+public class MyExtension : IExtension
+{
+    public void ConfigureExtension(IServiceCollection services)
+    {
+        // Add the services of the extension
+    }
+
+    public Task StartAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken) { ... }
+
+    public Task StopAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken) { ... }
+}
+```
+
+Each start uses a new instance of the class and a new service collection. The service collection already contains:
+
+- The logging services. The logs show in the Extension Manager.
+- `ExtensionContext`, which gives the extension ID and the path of the extension assembly.
+
+The extension host calls `ConfigureExtension`, then `StartAsync`, and then `StopAsync`. After the stop, it disposes the service provider. It calls all the methods on the UI thread.
+
+`StopAsync` must undo all that `StartAsync` did. For example, close the windows, remove the menu items, remove the Harmony patches, and unsubscribe from the static events (such as `MMI.SelectedTrackChanged` and `Application.Idle`). If it does not, the old build continues to run at the same time as the new build.
+
+## The manifest
+
+Add an `extension.json` file (the manifest) to the extension project:
+
+```json
+{
+  "schemaVersion": "1.0.0",
+  "id": "dev.example.my-extension",
+  "name": "My Extension",
+  "version": "1.0.0",
+  "developer": "Example Developer",
+  "description": "Does a useful thing.",
+  "license": "MIT",
+  "links": {
+    "homepage": "https://example.com/my-extension"
+  },
+  "entryAssembly": "MyExtension.dll"
+}
+```
+
+When the project builds, the `VatSysExtensions.Hosting` package copies `extension.json` to the output directory. The manifest is the only place that has the version of the extension. The build does not set a version on the assembly. When you package the extension, the `Pack` task of the [`VatSysExtensions.Fallout`](../VatSysExtensions.Fallout) package sets the version in the manifest of the package.
+
+| Property | Required | Description |
+|---|---|---|
+| `schemaVersion` | Yes | The version of the manifest format, as a SemVer 2.0 version. The extension host reads the versions `1.x.x`. Use `1.0.0`. |
+| `id` | Yes | Identifies the extension. Use a reverse DNS name. Only one extension with the same ID can run at a time. |
+| `name` | Yes | The name that the Extension Manager shows. |
+| `version` | Yes | The version of the extension. It must be a SemVer 2.0 version. |
+| `entryAssembly` | Yes | The path of the assembly that contains the extension class, relative to `extension.json`. It must be in the directory of `extension.json`. |
+| `developer` | No | The person or the organisation that makes the extension. |
+| `description` | No | What the extension does. |
+| `license` | No | The license of the extension (for example, an SPDX expression). |
+| `links` | No | Links about the extension. The key is the type of the link (for example, `homepage`). |
+| `icon` | No | The path of the icon, relative to `extension.json`. |
+| `dependencies` | No | The other extensions that this extension needs. The key is the ID, and the value is a NuGet version range (for example, `[1.0.0, 2.0.0)`). The extension host starts the dependencies first. |
+
+## Packaging
+
+An extension is a directory that contains `extension.json` and the extension files, or a `.vsext` package. A `.vsext` package is a zip file of that directory, with `extension.json` at its root.
+
+Put the dependencies of the extension in the same directory as the extension assembly. The extension host loads them from that directory, and other extensions can use different versions of the same dependencies. You can also merge the dependencies into the extension assembly (for example, with ILRepack). If you merge them, keep Harmony (`0Harmony.dll`) as a separate file.
+
+The [`VatSysExtensions.Fallout`](../VatSysExtensions.Fallout) package has build tasks that make the `.vsext` package, and install the extension to a profile.
+
+## Notes
+
+- .NET Framework cannot unload an assembly. The extension host loads the assemblies from bytes, so that the files are not locked. The assemblies stay in memory until vatSys closes. Thus, each load uses more memory.
+- An assembly that is loaded from bytes has no location. Use `ExtensionContext.AssemblyPath`, and not `Assembly.Location`.
+- The extension host finds the types by their full names. Do not rename the VatSysExtensions.Hosting namespace when you merge VatSysExtensions.Hosting into your extension.
+- When vatSys closes, the extension host calls `StopAsync`, but it does not wait for it.

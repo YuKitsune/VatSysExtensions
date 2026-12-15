@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
 
     <!-- Each project that references the package gets the target that writes extension.json to the output directory -->
     <None Include="build\VatSysExtensions.Hosting.targets" Pack="true" PackagePath="build\" />

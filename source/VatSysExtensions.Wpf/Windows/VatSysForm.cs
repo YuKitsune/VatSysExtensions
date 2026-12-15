@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using vatsys;
+using VatSysExtensions.Core;
 
 namespace VatSysExtensions.Windows;
 

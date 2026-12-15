@@ -1,8 +1,9 @@
-namespace VatSysExtensions.Infrastructure;
+namespace VatSysExtensions.Core.Infrastructure;
 
 /// <summary>
 /// Gives the current time. Use a different clock in tests.
 /// </summary>
+[Obsolete("Use System.TimeProvider. Register it with AddTimeProvider.")]
 public interface IClock
 {
     /// <summary>
@@ -14,6 +15,7 @@ public interface IClock
 /// <summary>
 /// Gives the time of the system clock.
 /// </summary>
+[Obsolete("Use System.TimeProvider. Register it with AddTimeProvider.")]
 public class SystemClock : IClock
 {
     /// <inheritdoc/>

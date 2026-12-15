@@ -3,16 +3,21 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Runtime.Versioning;
 using Fallout.Common.IO;
+using Microsoft.Win32;
 using Serilog;
 
 namespace VatSysExtensions.Fallout;
 
 /// <summary>
-/// Build tasks for vatSys extensions: make the <c>.vsext</c> package, and install the extension to a vatSys profile.
+/// Build tasks for vatSys extensions: make the <c>.vsext</c> package, and install the extension to a vatSys plugins
+/// directory.
 /// </summary>
 public static class ExtensionBuildTasks
 {
+    const string VatSysRegistryKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys";
+
     public const string ManifestFileName = "extension.json";
     public const string PackageExtension = ".vsext";
 
@@ -72,35 +77,76 @@ public static class ExtensionBuildTasks
     }
 
     /// <summary>
-    /// Copies the extension to <c>&lt;profile&gt;\Plugins\{directoryName}</c>. The extension host loads it when vatSys
-    /// starts with the profile.
+    /// Copies the extension to <c>{pluginsDirectory}\{directoryName}</c>. The extension host loads it when vatSys
+    /// starts. See <see cref="GetPluginsDirectory"/> for the plugins directory.
     /// </summary>
-    /// <param name="extensionDirectory">The directory that contains <c>extension.json</c> and the extension files.</param>
-    /// <param name="profileName">The name of the vatSys profile.</param>
-    /// <param name="directoryName">The name of the directory of the extension in the profile.</param>
+    /// <param name="extensionDirectory">
+    /// The directory that contains <c>extension.json</c> and the extension files.
+    /// </param>
+    /// <param name="directoryName">The name of the directory of the extension in the plugins directory.</param>
+    /// <param name="profileName">
+    /// The name of the vatSys profile, or <c>null</c> to install the extension for all the profiles.
+    /// </param>
     /// <returns>The directory that the extension was installed to.</returns>
-    public static AbsolutePath Install(AbsolutePath extensionDirectory, string profileName, string directoryName)
+    /// <exception cref="UnauthorizedAccessException">
+    /// Windows does not allow the change. Usually, the vatSys directory is in Program Files, and the build must run as
+    /// an administrator.
+    /// </exception>
+    [SupportedOSPlatform("windows")]
+    public static AbsolutePath Install(
+        AbsolutePath extensionDirectory,
+        string directoryName,
+        string? profileName = null)
     {
         ReadIdAndVersion(extensionDirectory);
 
-        var installDirectory = GetProfilePluginsDirectory(profileName) / directoryName;
-        installDirectory.CreateOrCleanDirectory();
-        foreach (var file in extensionDirectory.GetFiles())
-            file.CopyToDirectory(installDirectory, ExistsPolicy.MergeAndOverwrite);
+        var installDirectory = GetPluginsDirectory(profileName) / directoryName;
+        RunWithFileAccess(installDirectory, () =>
+        {
+            installDirectory.CreateOrCleanDirectory();
+            foreach (var file in extensionDirectory.GetFiles())
+                file.CopyToDirectory(installDirectory, ExistsPolicy.MergeAndOverwrite);
+        });
 
         Log.Information("Extension installed to {InstallDirectory}", installDirectory);
         return installDirectory;
     }
 
     /// <summary>
-    /// Deletes <c>&lt;profile&gt;\Plugins\{directoryName}</c>.
+    /// Deletes <c>{pluginsDirectory}\{directoryName}</c>. See <see cref="GetPluginsDirectory"/> for the plugins
+    /// directory.
     /// </summary>
-    public static void Uninstall(string profileName, string directoryName)
+    /// <param name="directoryName">The name of the directory of the extension in the plugins directory.</param>
+    /// <param name="profileName">
+    /// The name of the vatSys profile, or <c>null</c> to uninstall the extension for all the profiles.
+    /// </param>
+    /// <exception cref="UnauthorizedAccessException">
+    /// Windows does not allow the change. Usually, the vatSys directory is in Program Files, and the build must run as
+    /// an administrator.
+    /// </exception>
+    [SupportedOSPlatform("windows")]
+    public static void Uninstall(string directoryName, string? profileName = null)
     {
-        var installDirectory = GetProfilePluginsDirectory(profileName) / directoryName;
-        installDirectory.DeleteDirectory();
+        var installDirectory = GetPluginsDirectory(profileName) / directoryName;
+        RunWithFileAccess(installDirectory, () => installDirectory.DeleteDirectory());
         Log.Information("Extension uninstalled from {InstallDirectory}", installDirectory);
     }
+
+    /// <summary>
+    /// Gets the vatSys plugins directory that the extension host loads the extensions from.
+    /// </summary>
+    /// <param name="profileName">
+    /// The name of the vatSys profile, or <c>null</c> for the plugins directory of all the profiles.
+    /// </param>
+    /// <returns>
+    /// <c>Documents\vatSys Files\Profiles\{profileName}\Plugins</c>, or
+    /// <c>&lt;vatSys directory&gt;\bin\Plugins</c> if <paramref name="profileName"/> is <c>null</c>.
+    /// </returns>
+    [SupportedOSPlatform("windows")]
+    public static AbsolutePath GetPluginsDirectory(string? profileName) =>
+        string.IsNullOrEmpty(profileName)
+            ? GetVatSysDirectory() / "bin" / "Plugins"
+            : GetProfileDirectory(profileName) / "Plugins";
 
     /// <summary>
     /// <c>Documents\vatSys Files\Profiles\{profileName}</c>.
@@ -112,10 +158,34 @@ public static class ExtensionBuildTasks
     }
 
     /// <summary>
-    /// <c>Documents\vatSys Files\Profiles\{profileName}\Plugins</c>.
+    /// Gets the directory that vatSys is installed in. The vatSys installer writes it to the registry.
     /// </summary>
-    public static AbsolutePath GetProfilePluginsDirectory(string profileName) =>
-        GetProfileDirectory(profileName) / "Plugins";
+    /// <exception cref="InvalidOperationException">vatSys is not installed.</exception>
+    [SupportedOSPlatform("windows")]
+    public static AbsolutePath GetVatSysDirectory()
+    {
+        var path = Registry.GetValue(VatSysRegistryKey, "Path", null) as string;
+        return string.IsNullOrEmpty(path)
+            ? throw new InvalidOperationException(
+                $"Cannot find vatSys. The registry key {VatSysRegistryKey} has no Path value.")
+            : (AbsolutePath)path;
+    }
+
+    // Usually, the vatSys directory is in Program Files. Only an administrator can change the files in it.
+    static void RunWithFileAccess(AbsolutePath directory, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new UnauthorizedAccessException(
+                $"Cannot change {directory}: {ex.Message} Run the build again as an administrator, or install the " +
+                "extension to a profile.",
+                ex);
+        }
+    }
 
     // Checks that the directory has a manifest with an ID and a version, so that a broken build is not installed
     static (string Id, string Version) ReadIdAndVersion(AbsolutePath extensionDirectory)

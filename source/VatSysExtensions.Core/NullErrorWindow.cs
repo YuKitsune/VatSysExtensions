@@ -1,4 +1,4 @@
-namespace VatSysExtensions;
+namespace VatSysExtensions.Core;
 
 /// <summary>
 /// Shows no errors. The VatSysExtensions services use it when no <see cref="IErrorWindow"/> is registered.

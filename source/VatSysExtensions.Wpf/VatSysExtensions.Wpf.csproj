@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
     <EmbeddedResource Include="DesignTime\DefaultColours.xml" LogicalName="VatSysExtensions.DesignTime.DefaultColours.xml" />
   </ItemGroup>
 

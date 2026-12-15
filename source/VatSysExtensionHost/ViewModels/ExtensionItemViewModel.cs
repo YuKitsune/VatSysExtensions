@@ -3,7 +3,7 @@ using System.IO;
 using System.Windows.Forms;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using VatSysExtensions;
+using VatSysExtensions.Core;
 
 namespace VatSysExtensionHost.ViewModels;
 

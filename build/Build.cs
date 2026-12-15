@@ -77,10 +77,10 @@ class Build : FalloutBuild
     AbsolutePath PackageOutputDirectory => TemporaryDirectory / "package";
 
     // The plugins. Each name is the name of the project directory, the project, and the assembly.
-    static readonly string[] Plugins = ["EurocatMenusPlugin", "TagListPlugin", "VatSysExtensionHost"];
+    static readonly string[] Plugins = ["EurocatMenusExtension", "TagListExtension", "VatSysExtensionHost"];
 
     // The plugins that are extensions. Only the vatSys Extension Host starts them.
-    static readonly string[] Extensions = ["EurocatMenusPlugin", "TagListPlugin"];
+    static readonly string[] Extensions = ["EurocatMenusExtension", "TagListExtension"];
 
     const string HarmonyAssemblyFileName = "0Harmony.dll";
 

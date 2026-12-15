@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using System.Windows.Input;
+using VatSysExtensions.Core;
 
 namespace VatSysExtensions.Windows;
 

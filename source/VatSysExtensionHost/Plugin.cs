@@ -6,6 +6,8 @@ using vatsys.Plugin;
 using VatSysExtensionHost.ViewModels;
 using VatSysExtensionHost.Views;
 using VatSysExtensions;
+using VatSysExtensions.Core;
+using VatSysExtensions.Messaging;
 using VatSysExtensions.Windows;
 
 namespace VatSysExtensionHost;
@@ -23,8 +25,26 @@ public class Plugin : IPlugin
     public const string Name = "Extension Host";
 #endif
 
+    /// <summary>
+    /// The name that other plugins use to send messages to the extension host.
+    /// </summary>
+    public const string MailboxName = "dev.eoinmotherway.extension-host";
+
+    /// <summary>
+    /// Opens the Extension Manager, or focuses it if it is open. The message has no data.
+    /// </summary>
+    public const string OpenExtensionManagerMessage = "dev.eoinmotherway.extension-host.open-extension-manager";
+
     const string WindowKey = "ExtensionManager";
     const string WindowTitle = "Extension Manager";
+
+    static readonly WindowOptions ExtensionManagerWindowOptions = new()
+    {
+        Size = WindowSize.Absolute(800, 500),
+        MinimumSize = new System.Windows.Size(500, 300),
+        CanClose = true,
+        CanMinimise = false
+    };
 
     readonly IErrorWindow _errorWindow;
     readonly WindowManager _windowManager;
@@ -40,6 +60,7 @@ public class Plugin : IPlugin
             .AddLogging()
             .AddErrorWindow(Name)
             .AddWindowManager()
+            .AddPluginMessenger(MailboxName)
             .BuildServiceProvider();
 
         _errorWindow = serviceProvider.GetRequiredService<IErrorWindow>();
@@ -51,6 +72,12 @@ public class Plugin : IPlugin
 
         AddMenuItem(WindowTitle, ToggleExtensionManager);
         Application.ApplicationExit += OnApplicationExit;
+
+        // Other plugins can open the Extension Manager (for example, the Extensions button of the Eurocat menus). The
+        // window manager opens the window on the UI thread.
+        var messenger = serviceProvider.GetRequiredService<IPluginMessenger>();
+        messenger.Subscribe(OpenExtensionManagerMessage, _ => OpenExtensionManager());
+        messenger.Start();
 
         // vatSys loads the plugins while it creates the main form. The extensions can change the main form, thus load them
         // when the message loop is idle for the first time.
@@ -72,7 +99,7 @@ public class Plugin : IPlugin
         }
     }
 
-    // Adds an item to the vatSys Tools menu. The click occurs on the UI thread.
+    // Adds an item to the vatSys Settings menu. The click occurs on the UI thread.
     void AddMenuItem(string text, Action click)
     {
         var item = new ToolStripMenuItem(text);
@@ -91,24 +118,24 @@ public class Plugin : IPlugin
 
         MMI.AddCustomMenuItem(new CustomToolStripMenuItem(
             CustomToolStripMenuItemWindowType.Main,
-            CustomToolStripMenuItemCategory.Tools,
+            CustomToolStripMenuItemCategory.Settings,
             item));
     }
 
-    // The window manager makes the view on the UI thread, thus the view model is made on the UI thread
     void ToggleExtensionManager()
     {
-        _windowManager.Toggle(
-            WindowKey,
-            WindowTitle,
-            _ => new ExtensionManager(new ExtensionManagerViewModel(_loader, _errorWindow)),
-            new WindowOptions
-            {
-                Size = WindowSize.Absolute(800, 500),
-                MinimumSize = new System.Windows.Size(500, 300),
-                CanClose = true,
-                CanMinimise = false
-            });
+        _windowManager.Toggle(WindowKey, WindowTitle, CreateExtensionManager, ExtensionManagerWindowOptions);
+    }
+
+    void OpenExtensionManager()
+    {
+        _windowManager.OpenOrFocus(WindowKey, WindowTitle, CreateExtensionManager, ExtensionManagerWindowOptions);
+    }
+
+    // The window manager makes the view on the UI thread, thus the view model is made on the UI thread
+    ExtensionManager CreateExtensionManager(IWindowHandle windowHandle)
+    {
+        return new ExtensionManager(new ExtensionManagerViewModel(_loader, _errorWindow));
     }
 
     void OnApplicationExit(object sender, EventArgs e)
