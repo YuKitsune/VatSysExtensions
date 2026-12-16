@@ -137,6 +137,39 @@ Most controls get the vatSys style automatically. Text, borders, and scroll view
 <controls:Arrow Direction="Right" Foreground="{extensions:VatSysColour WindowBackground}" />
 ```
 
+## Assembly versions
+
+Do not set `AssemblyVersion` in a project that has WPF views, in the project file or in the build. Set `Version` (and, if you want, `FileVersion` and `InformationalVersion`). The .NET SDK then makes the assembly version from `Version`.
+
+If the project or the build sets `AssemblyVersion`, the XAML compiler adds it to the pack URIs of the views (for example, `/MyExtension;V1.2.0.0;component/Views/MyView.xaml`). WPF finds the assembly of a pack URI by its name and that version, and keeps the result in a cache. If two builds of an extension have the same assembly version, WPF can read the XAML of the other build, and throw an exception (for example, "The component ... does not have a resource identified by the URI ...").
+
+This occurs mostly during development. Two releases always have different versions, but all the debug builds usually have the same version (for example, `0.0.0`). Thus, if you reload an extension in the extension host, or if you install a debug build of the extension and a debug build of the plugin, the builds can use the XAML of each other.
+
+The version of an extension is in its `extension.json` manifest. The manifest is the source of truth, and the extension host does not use the assembly version.
+
+In the project file:
+
+```xml
+<PropertyGroup>
+    <!-- Not AssemblyVersion -->
+    <Version>0.0.0</Version>
+    <FileVersion>$(Version)</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+</PropertyGroup>
+```
+
+In a Fallout build:
+
+```csharp
+DotNetTasks.DotNetBuild(s => s
+    .SetProjectFile(ProjectPath)
+    .SetConfiguration(Configuration)
+    .SetVersion(version)
+    // The file version cannot have a pre-release label or build metadata. Do not call SetAssemblyVersion.
+    .SetFileVersion(version.Split('-', '+')[0])
+    .SetInformationalVersion(version));
+```
+
 ## DPI awareness
 
 WPF content in vatSys has the correct scale only if Windows runs vatSys as a DPI-unaware application. Call `DpiAwareness.EnsureDpiAwareness()` when your plugin starts. This method sets the Windows compatibility setting for `vatSys.exe`. If the setting changes, the method restarts vatSys.
