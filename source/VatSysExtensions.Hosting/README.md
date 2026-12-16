@@ -60,7 +60,7 @@ Each start uses a new instance of the class and a new service collection. The se
 - `ExtensionContext`, which gives the extension ID and the path of the extension assembly. `ConfigureExtension` also gets it as a parameter, for the services that need it before the service provider is available.
 - `IVatSysEvents` and `ICustomItemRegistry`, which give the vatSys updates (`OnFDRUpdate` and `OnRadarTrackUpdate`) and the custom label items and strip items. See [VatSysExtensions.Core](../VatSysExtensions.Core#vatsys-updates-and-custom-items).
 
-The extension host calls `ConfigureExtension`, then `StartAsync`, and then `StopAsync`. After the stop, it disposes the service provider. It calls all the methods on the UI thread.
+The extension host calls `ConfigureExtension`, then `StartAsync`, and then `StopAsync`. After the extension is stopped, it disposes the service provider. It calls all the methods on the UI thread.
 
 `StopAsync` must undo all that `StartAsync` did. For example, close the windows, remove the menu items, remove the Harmony patches, and unsubscribe from the static events (such as `MMI.SelectedTrackChanged` and `Application.Idle`). If it does not, the old build continues to run at the same time as the new build.
 

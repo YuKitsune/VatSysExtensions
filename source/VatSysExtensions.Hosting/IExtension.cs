@@ -47,6 +47,6 @@ public interface IExtension
     /// Stops the extension, and undoes all that <see cref="StartAsync"/> did.
     /// </summary>
     /// <param name="serviceProvider">The services from <see cref="ConfigureExtension"/>.</param>
-    /// <param name="cancellationToken">Cancelled when the stop takes too long.</param>
+    /// <param name="cancellationToken">Cancelled when the extension takes too long to stop.</param>
     Task StopAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken);
 }

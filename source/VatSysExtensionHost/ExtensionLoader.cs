@@ -294,8 +294,8 @@ sealed class ExtensionLoader(
 
     /// <summary>
     /// Starts the dependencies of the extension that do not run, and then the extension. For each dependency, the loader
-    /// starts the latest version in the range that the extension needs. If a start fails, the loader stops the
-    /// extension, so that the stop can undo the part of the start that was done. Then the state is
+    /// starts the latest version in the range that the extension needs. If the extension fails to start, the loader
+    /// stops it, so that <c>StopAsync</c> undoes the part of <c>StartAsync</c> that ran. Then the state is
     /// <see cref="ExtensionState.Failed"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">

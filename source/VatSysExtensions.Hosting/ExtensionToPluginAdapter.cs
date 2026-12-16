@@ -87,7 +87,7 @@ public abstract class ExtensionToPluginAdapter<TExtension> : IPlugin, ILabelPlug
         }
     }
 
-    // The process has little time to exit, thus do not wait for the stop
+    // The process has little time to exit, so do not wait until the extension is stopped
     void OnProcessExit(object sender, EventArgs e) => _ = StopAsync();
 
     async Task StopAsync()
