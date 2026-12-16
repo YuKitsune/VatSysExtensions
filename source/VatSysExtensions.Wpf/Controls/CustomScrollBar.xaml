@@ -7,7 +7,7 @@
              xmlns:local="clr-namespace:VatSysExtensions"
              mc:Ignorable="d" 
              d:DesignHeight="80"
-             Width="16"
+             Width="15"
              Loaded="UserControl_Loaded">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -18,25 +18,28 @@
     </UserControl.Resources>
     
     <!--
-        The sizes are the same as in vatSys. The scroll bar is 16 pixels wide. Inside the bevel, each button is 12 x 12,
-        and the thumb has 1 pixel of the track on each side. The arrows are 10 x 12, with 1 pixel on each side.
+        The width is the same as in the real system, where the scroll bar is approximately 1.75 characters wide. The
+        vatSys scroll bars are wider than this. The scroll bar is 15 pixels wide, and the inside of the bevel is 11
+        pixels wide. The arrows are 9 x 9, the same shape as in the real system. The track shows for 1 pixel around
+        each arrow and around the thumb.
     -->
     <Border
         Style="{StaticResource SunkenBorderStyle}"
         Background="{local:VatSysColour WindowButtonSelected}">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="12"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="12"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- Scroll up button area -->
             <controls:Arrow
                 Grid.Row="0"
                 x:Name="PART_ScrollUpButton"
-                Width="10"
-                Height="12"
+                Width="9"
+                Height="9"
+                Margin="0,1,0,0"
                 Direction="Up"
                 Foreground="{local:VatSysColour WindowBackground}"
                 HorizontalAlignment="Center"
@@ -44,7 +47,7 @@
 
             <!--
                 Scroll track area. The margin shows 1 pixel of the track between the thumb and the bevel, and between
-                the thumb and the arrows, the same as in vatSys.
+                the thumb and the arrows.
             -->
             <Grid Grid.Row="1" x:Name="PART_Track" Margin="1" Background="Transparent">
                 <!-- Scroll thumb -->
@@ -60,8 +63,9 @@
             <controls:Arrow
                 Grid.Row="2"
                 x:Name="PART_ScrollDownButton"
-                Width="10"
-                Height="12"
+                Width="9"
+                Height="9"
+                Margin="0,0,0,1"
                 Background="Transparent"
                 Direction="Down"
                 Foreground="{local:VatSysColour WindowBackground}"
