@@ -19,8 +19,8 @@
     
     <!--
         The sizes are the same as in the real system. The vatSys scroll bars are wider than this. The scroll bar is 14
-        pixels wide, and the inside of the bevel is 10 pixels wide. The arrows are 10 x 10, and they fill the width of
-        the track. The track shows for 1 pixel above and below each arrow, and for 1 pixel around the thumb.
+        pixels wide, and the inside of the bevel is 10 pixels wide. The arrows and the thumb fill the width of the
+        track. The arrows are 10 x 10. The track shows for 1 pixel above and below each arrow.
     -->
     <Border
         Style="{StaticResource SunkenBorderStyle}"
@@ -45,10 +45,10 @@
                 VerticalAlignment="Center" />
 
             <!--
-                Scroll track area. The margin shows 1 pixel of the track between the thumb and the bevel, and between
-                the thumb and the arrows.
+                Scroll track area. The thumb fills the width of the track, the same as in the real system. The margin
+                shows 1 pixel of the track between the thumb and the arrows.
             -->
-            <Grid Grid.Row="1" x:Name="PART_Track" Margin="1" Background="Transparent">
+            <Grid Grid.Row="1" x:Name="PART_Track" Margin="0,1" Background="Transparent">
                 <!-- Scroll thumb -->
                 <Border
                     x:Name="PART_Thumb"
