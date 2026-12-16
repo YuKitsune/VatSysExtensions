@@ -7,22 +7,23 @@ namespace VatSysExtensions.Controls;
 /// <summary>
 /// The brushes and the sizes for the beveled (3D) edges of the vatSys controls.
 /// </summary>
+/// <remarks>
+/// vatSys draws its bevels with <c>ControlPaint.DrawBorder3D</c>, which uses the Windows system colours.
+/// The colours here are the default Windows values of these system colours.
+/// </remarks>
 public static class Bevel
 {
     /// <summary>
-    /// The opacity of <see cref="LightBrush"/> and <see cref="DarkBrush"/>.
-    /// </summary>
-    public static float Alpha = 0.4f;
-
-    /// <summary>
     /// The brush for the edges that face the light (the top and left edges of a raised control).
+    /// This is the default Windows "ControlLight" colour.
     /// </summary>
-    public static Brush LightBrush = CreateBrush(Color.FromScRgb(Alpha, 1, 1, 1));
+    public static Brush LightBrush = CreateBrush(Color.FromRgb(227, 227, 227));
 
     /// <summary>
     /// The brush for the edges that face away from the light (the bottom and right edges of a raised control).
+    /// This is the default Windows "ControlDarkDark" colour.
     /// </summary>
-    public static Brush DarkBrush = CreateBrush(Color.FromScRgb(Alpha, 0, 0, 0));
+    public static Brush DarkBrush = CreateBrush(Color.FromRgb(105, 105, 105));
 
     /// <summary>
     /// The width of the bevel on the edges of a control.
