@@ -110,14 +110,15 @@ public class Arrow : Control
     }
 
     // Gives the corners of the triangle, in pixels. Edge i goes from corner i to the next corner. The light comes from
-    // the top left, thus the edges that face up or left are light, and the other edges are dark.
+    // the top left, thus the edges that face up or left are light, and the other edges are dark. The base of an up
+    // arrow is also light, the same as in vatSys.
     static (Point[] Corners, Brush[] EdgeBrushes) GetTriangle(int width, int height, Direction direction)
     {
         return direction switch
         {
             Direction.Up => (
                 [new Point(width / 2.0, 0), new Point(width, height), new Point(0, height)],
-                [Bevel.DarkBrush, Bevel.DarkBrush, Bevel.LightBrush]),
+                [Bevel.DarkBrush, Bevel.LightBrush, Bevel.LightBrush]),
             Direction.Down => (
                 new[] { new Point(0, 0), new Point(width, 0), new Point(width / 2.0, height) },
                 new[] { Bevel.LightBrush, Bevel.DarkBrush, Bevel.LightBrush }),
