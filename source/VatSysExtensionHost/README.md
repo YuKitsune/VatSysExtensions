@@ -70,7 +70,7 @@ A profile can contain an `extensions.json` file in its root directory. It tells 
 | `allowUnlisted` | If `false`, the profile allows only the extensions that it lists. The default is `true`. |
 | `extensions` | The rules for each extension. The key is the ID of the extension. |
 | `extensions.*.policy` | `required`, `optional` (the default), or `disallowed`. If no allowed version of a required extension is installed, the extension host shows an error in the vatSys error window. The extension host does not start a disallowed extension. |
-| `extensions.*.version` | The versions that the profile allows, as a NuGet version range (for example, `[1.2.0, 2.0.0)`). The extension host enables the latest installed version in the range. |
+| `extensions.*.version` | The versions that the profile allows, as a NuGet version range (for example, `[1.2.0, 2.0.0)`). The extension host enables the latest installed version in the range. The other versions cannot start. |
 | `extensions.*.reason` | Why the profile does not allow the extension. The Extension Manager shows it. |
 | `source` | An HTTPS URL. The extension host downloads the manifest from it, and uses it in place of the local manifest. |
 
@@ -94,7 +94,7 @@ Open the vatSys **Settings** menu, and click **Extension Manager**.
 - Click **Add Extension**, and select a `.vsext` file or an `extension.json` file. The extension host loads the extension, but it does not enable it.
 - Click an extension in the list to show its details, its controls, and its log on the right side.
 
-The list shows the name, the version, and the state of each extension. A filled dot shows that the extension is enabled, a yellow dot shows that it is enabling or disabling, and a red dot shows that its last start failed. The log of the extension tells why. The state is **Disallowed** if the profile does not allow the extension.
+The list shows the name, the version, and the state of each extension. A filled dot shows that the extension is enabled, a yellow dot shows that it is enabling or disabling, and a red dot shows that its last start failed. The log of the extension tells why. The state is **Cannot start** if the extension has a problem (for example, the profile does not allow it, its version is not in the range of the profile, or a dependency is missing). The extension host finds the problems again each time that you load or unload an extension.
 
 Click **Actions** to open the actions of the selected extension:
 

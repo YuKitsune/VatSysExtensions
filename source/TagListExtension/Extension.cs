@@ -48,7 +48,7 @@ public class Extension : IExtension
     WindowManager _windowManager = null!;
     ToolStripMenuItem _tagListMenuItem = null!;
 
-    public void ConfigureExtension(IServiceCollection services)
+    public void ConfigureExtension(IServiceCollection services, ExtensionContext context)
     {
         services
             .AddErrorWindow(Name)

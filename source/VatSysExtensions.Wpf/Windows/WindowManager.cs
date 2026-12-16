@@ -194,6 +194,38 @@ public class WindowManager(IGuiInvoker guiInvoker, IErrorWindow errorWindow)
         });
     }
 
+    /// <summary>
+    /// Closes all the windows that this window manager opened, for example when an extension stops. The popups from
+    /// <see cref="ShowPopup"/> are not closed.
+    /// </summary>
+    public void CloseAll()
+    {
+        VatSysForm[] forms;
+        lock (_gate)
+        {
+            // Do not post to the UI thread if no window is open
+            if (_forms.Count == 0)
+                return;
+
+            forms = _forms.Values.ToArray();
+        }
+
+        guiInvoker.InvokeOnGUI(_ =>
+        {
+            foreach (var form in forms)
+            {
+                try
+                {
+                    form.ForceClose();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Form may have already been closed or disposed
+                }
+            }
+        });
+    }
+
     void CreateWindow(
         Form mainForm,
         string key,

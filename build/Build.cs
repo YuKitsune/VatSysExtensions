@@ -22,7 +22,7 @@ using VatSysExtensions.Fallout;
     GitHubActionsImage.WindowsLatest,
     OnPushBranches = ["main"],
     OnPullRequestBranches = ["main"],
-    InvokedTargets = [nameof(Compile), nameof(RepackPlugin)],
+    InvokedTargets = [nameof(Compile), nameof(Test), nameof(RepackPlugin)],
     FetchDepth = 0)]
 [GitHubActions(
     "release",
@@ -72,6 +72,9 @@ class Build : FalloutBuild
     // The NuGet packages for build projects. They target the build framework, thus they are packed, but not compiled
     // with the other libraries into the same output directory.
     static readonly string[] BuildLibraries = ["VatSysExtensions.Fallout"];
+    // The test projects. Each name is the name of the project directory and the project.
+    static readonly string[] TestProjects = ["VatSysExtensionHost.Tests"];
+
     AbsolutePath BuildOutputDirectory => TemporaryDirectory / "build";
     AbsolutePath PackageOutputDirectory => TemporaryDirectory / "package";
 
@@ -133,9 +136,23 @@ class Build : FalloutBuild
             }
         });
 
+    Target Test => _ => _
+        .Description("Runs the tests")
+        .DependsOn(DownloadVatSys)
+        .Executes(() =>
+        {
+            foreach (var project in TestProjects)
+            {
+                DotNetTasks.DotNetTest(s => s
+                    .SetProjectFile(GetProjectPath(project))
+                    .SetConfiguration(Configuration)
+                    .SetProperty("VatSysExePath", VatSysExePath));
+            }
+        });
+
     Target Pack => _ => _
         .Description("Creates the NuGet packages.")
-        .DependsOn(DownloadVatSys)
+        .DependsOn(DownloadVatSys, Test)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
         {
@@ -233,7 +250,7 @@ class Build : FalloutBuild
 
     Target PackagePlugin => _ => _
         .Description("Bundles each extension into a .vsext package, and each other plugin into a zip archive.")
-        .DependsOn(RepackPlugin)
+        .DependsOn(RepackPlugin, Test)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
         {

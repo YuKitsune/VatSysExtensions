@@ -61,7 +61,7 @@ public class Extension : IExtension
     // menus show.
     CallsignMenu _callsignMenu = null!;
 
-    public void ConfigureExtension(IServiceCollection services)
+    public void ConfigureExtension(IServiceCollection services, ExtensionContext context)
     {
         services
             .AddErrorWindow(Name)

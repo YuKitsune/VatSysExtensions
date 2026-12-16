@@ -30,7 +30,11 @@ public interface IExtension
     /// in the Extension Manager) and <see cref="ExtensionContext"/>.
     /// </summary>
     /// <param name="services">The service collection to add the services to.</param>
-    void ConfigureExtension(IServiceCollection services);
+    /// <param name="context">
+    /// Information about the extension. Use it when a service needs it before the service provider is available (for
+    /// example, to find a configuration file beside the assembly).
+    /// </param>
+    void ConfigureExtension(IServiceCollection services, ExtensionContext context);
 
     /// <summary>
     /// Starts the extension.

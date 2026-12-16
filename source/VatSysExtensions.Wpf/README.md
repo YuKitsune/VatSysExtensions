@@ -33,6 +33,7 @@ windowManager.OpenOrFocus(
 - `IsOpen` tells you if the window is open.
 - `Focus` focuses the window if it is open. It returns `false` if the window is not open.
 - `Close` closes the window.
+- `CloseAll` closes all the windows that the window manager opened. Call it when an extension stops.
 
 `WindowOptions` sets these options of the window:
 

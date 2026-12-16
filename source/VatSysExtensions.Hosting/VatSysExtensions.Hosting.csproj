@@ -24,6 +24,10 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\VatSysExtensions.Core\VatSysExtensions.Core.csproj" />
+  </ItemGroup>
+
   <!-- ExtensionToPluginAdapter runs an extension as a vatSys plugin -->
   <ItemGroup>
     <Reference Include="vatSys">

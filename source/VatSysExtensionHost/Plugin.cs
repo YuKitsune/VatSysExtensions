@@ -17,7 +17,7 @@ namespace VatSysExtensionHost;
 /// window shows the loaded extensions. See <see cref="ExtensionLoader"/>.
 /// </summary>
 [Export(typeof(IPlugin))]
-public class Plugin : IPlugin
+public class Plugin : IPlugin, ILabelPlugin, IStripPlugin
 {
 #if DEBUG
     public const string Name = "Extension Host - Debug";
@@ -72,15 +72,13 @@ public class Plugin : IPlugin
 
         AddMenuItem(WindowTitle, ToggleExtensionManager);
         Application.ApplicationExit += OnApplicationExit;
-
-        // Other plugins can open the Extension Manager (for example, the Extensions button of the Eurocat menus). The
-        // window manager opens the window on the UI thread.
+        
         var messenger = serviceProvider.GetRequiredService<IPluginMessenger>();
         messenger.Subscribe(OpenExtensionManagerMessage, _ => OpenExtensionManager());
         messenger.Start();
 
-        // vatSys loads the plugins while it creates the main form. The extensions can change the main form, thus load them
-        // when the message loop is idle for the first time.
+        // vatSys loads the plugins while it creates the main form.
+        // The extensions can change the main form, so we load them when the message loop is idle for the first time.
         Application.Idle += OnFirstIdle;
     }
 
@@ -132,7 +130,6 @@ public class Plugin : IPlugin
         _windowManager.OpenOrFocus(WindowKey, WindowTitle, CreateExtensionManager, ExtensionManagerWindowOptions);
     }
 
-    // The window manager makes the view on the UI thread, thus the view model is made on the UI thread
     ExtensionManager CreateExtensionManager(IWindowHandle windowHandle)
     {
         return new ExtensionManager(new ExtensionManagerViewModel(_loader, _errorWindow));
@@ -151,7 +148,65 @@ public class Plugin : IPlugin
         }
     }
 
-    public void OnFDRUpdate(FDP2.FDR updated) { }
+    public void OnFDRUpdate(FDP2.FDR updated)
+    {
+        foreach (var extension in _loader.Extensions)
+            extension.OnFDRUpdate(updated);
+    }
 
-    public void OnRadarTrackUpdate(RDP.RadarTrack updated) { }
+    public void OnRadarTrackUpdate(RDP.RadarTrack updated)
+    {
+        foreach (var extension in _loader.Extensions)
+            extension.OnRadarTrackUpdate(updated);
+    }
+
+    // The first extension that does not return null gives the result
+
+    public CustomLabelItem? GetCustomLabelItem(string itemType, Track track, FDP2.FDR flightDataRecord, RDP.RadarTrack radarTrack)
+    {
+        foreach (var extension in _loader.Extensions)
+        {
+            var item = extension.GetCustomLabelItem(itemType, track, flightDataRecord, radarTrack);
+            if (item is not null)
+                return item;
+        }
+
+        return null;
+    }
+
+    public CustomColour? SelectASDTrackColour(Track track)
+    {
+        foreach (var extension in _loader.Extensions)
+        {
+            var colour = extension.SelectASDTrackColour(track);
+            if (colour is not null)
+                return colour;
+        }
+
+        return null;
+    }
+
+    public CustomColour? SelectGroundTrackColour(Track track)
+    {
+        foreach (var extension in _loader.Extensions)
+        {
+            var colour = extension.SelectGroundTrackColour(track);
+            if (colour is not null)
+                return colour;
+        }
+
+        return null;
+    }
+
+    public CustomStripItem? GetCustomStripItem(string itemType, Track track, FDP2.FDR flightDataRecord, RDP.RadarTrack radarTrack)
+    {
+        foreach (var extension in _loader.Extensions)
+        {
+            var item = extension.GetCustomStripItem(itemType, track, flightDataRecord, radarTrack);
+            if (item is not null)
+                return item;
+        }
+
+        return null;
+    }
 }
