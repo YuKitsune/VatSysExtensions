@@ -89,8 +89,8 @@ Most controls get the vatSys style automatically. Text, borders, and scroll view
 <Button Content="Enter" />
 <ToggleButton Content="Show" />
 
-<!-- Borders. Also SunkenBorderStyle and OutlineBorderStyle. -->
-<!-- The style sets controls:Bevel.BorderType (Raised, Sunken, or Outline), which draws the bevel as the BorderBrush. -->
+<!-- Borders. Also SunkenBorderStyle, OutlineBorderStyle (a groove), and FrameBorderStyle (raised outside, sunken inside). -->
+<!-- The style sets controls:Bevel.BorderType (Raised, Sunken, Outline, or Frame), which draws the bevel as the BorderBrush. -->
 <Border Style="{StaticResource RaisedBorderStyle}" Background="{extensions:VatSysColour WindowBackground}" Padding="4">
     <TextBlock Style="{StaticResource GenericTextStyle}" Text="Raised" />
 </Border>

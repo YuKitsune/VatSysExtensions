@@ -53,6 +53,12 @@
         <Setter Property="controls:Bevel.BorderType" Value="Outline"/>
     </Style>
 
+    <!-- A raised edge and a sunken edge, each as thick as a raised or a sunken border -->
+    <Style x:Key="FrameBorderStyle" TargetType="{x:Type Border}">
+        <Setter Property="BorderThickness" Value="4"/>
+        <Setter Property="controls:Bevel.BorderType" Value="Frame"/>
+    </Style>
+
     <!-- Global Styles -->
     <Style x:Key="ControlBaseStyle" TargetType="{x:Type Control}">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>

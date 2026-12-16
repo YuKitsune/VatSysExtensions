@@ -19,5 +19,11 @@ public enum BevelType
     /// A groove around the content: a sunken edge outside a raised edge.
     /// Each edge is half of <see cref="System.Windows.Controls.Border.BorderThickness"/>.
     /// </summary>
-    Outline
+    Outline,
+
+    /// <summary>
+    /// A frame around the content: a raised edge outside a sunken edge, as vatSys draws a box around a value.
+    /// Each edge is half of <see cref="System.Windows.Controls.Border.BorderThickness"/>.
+    /// </summary>
+    Frame
 }

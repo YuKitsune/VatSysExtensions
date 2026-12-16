@@ -41,7 +41,8 @@ static class BevelBrush
                     break;
 
                 case BevelType.Outline:
-                    // The outer half of the border is sunken, and the inner half is raised
+                case BevelType.Frame:
+                    // Each half of the border is a bevel
                     var outerThickness = new Thickness(
                         Math.Floor(thickness.Left / 2),
                         Math.Floor(thickness.Top / 2),
@@ -58,9 +59,21 @@ static class BevelBrush
                         bounds.Width - (int)outerThickness.Left - (int)outerThickness.Right,
                         bounds.Height - (int)outerThickness.Top - (int)outerThickness.Bottom);
 
-                    // In vatSys, the bottom edge and the right edge of an outline get the shared corners
-                    DrawBevel(dc, dpi, bounds, outerThickness, Bevel.DarkBrush, Bevel.LightBrush, topLeftGetsCorners: false);
-                    DrawBevel(dc, dpi, innerBounds, innerThickness, Bevel.LightBrush, Bevel.DarkBrush, topLeftGetsCorners: false);
+                    if (bevelType == BevelType.Outline)
+                    {
+                        // The outer half is sunken, and the inner half is raised. In vatSys, the bottom edge and the
+                        // right edge of an outline get the shared corners.
+                        DrawBevel(dc, dpi, bounds, outerThickness, Bevel.DarkBrush, Bevel.LightBrush, topLeftGetsCorners: false);
+                        DrawBevel(dc, dpi, innerBounds, innerThickness, Bevel.LightBrush, Bevel.DarkBrush, topLeftGetsCorners: false);
+                    }
+                    else
+                    {
+                        // The outer half is raised, and the inner half is sunken. Each half is drawn as a raised or a
+                        // sunken border.
+                        DrawBevel(dc, dpi, bounds, outerThickness, Bevel.LightBrush, Bevel.DarkBrush, topLeftGetsCorners: true);
+                        DrawBevel(dc, dpi, innerBounds, innerThickness, Bevel.DarkBrush, Bevel.LightBrush, topLeftGetsCorners: true);
+                    }
+
                     break;
 
                 default:

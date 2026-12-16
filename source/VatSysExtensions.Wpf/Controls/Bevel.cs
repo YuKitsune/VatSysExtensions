@@ -71,7 +71,7 @@ public static class Bevel
     /// <see cref="Border.BorderBrush"/>, and it makes the brush again when the size of the border changes. The bevel
     /// uses the <see cref="Border.BorderThickness"/>. If the value is <c>null</c>, the border has its usual
     /// <see cref="Border.BorderBrush"/>. Usually, you do not set this property directly. Use the RaisedBorderStyle,
-    /// the SunkenBorderStyle, or the OutlineBorderStyle style.
+    /// the SunkenBorderStyle, the OutlineBorderStyle, or the FrameBorderStyle style.
     /// </remarks>
     public static readonly DependencyProperty BorderTypeProperty =
         DependencyProperty.RegisterAttached(
