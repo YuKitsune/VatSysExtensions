@@ -18,7 +18,7 @@ namespace VatSysExtensionHost;
 /// </para>
 /// <para>
 /// Call all the methods on the vatSys UI thread. The extensions start and stop on the UI thread, and the state does not
-/// need a lock.
+/// need a lock. Only <see cref="Extensions"/> can be read on other threads.
 /// </para>
 /// </remarks>
 sealed class ExtensionLoader(
@@ -26,24 +26,22 @@ sealed class ExtensionLoader(
     ExtensionPackageCache packageCache,
     ProfileManifestLoader profileManifestLoader)
 {
-    // The category of the log entries that the loader writes to the log of an extension
     const string LogCategory = "ExtensionHost";
 
     static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(30);
     static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(30);
 
-    readonly List<LoadedExtension> _extensions = new();
-
-    // The extensions that run, in the sequence that they started. StopAll stops them in the opposite sequence.
-    readonly List<LoadedExtension> _runningExtensions = new();
+    // Each change makes a new array, thus the vatSys threads can read it without a lock
+    LoadedExtension[] _extensions = [];
 
     // The manifest of the profile, or null if the profile has none
     ProfileManifest? _profileManifest;
 
     /// <summary>
-    /// The loaded extensions, in the sequence that they were loaded.
+    /// The loaded extensions, in the sequence that they were loaded. You can get this property from all threads (for
+    /// example, for the vatSys plugin calls). Changes after you get it do not change the list.
     /// </summary>
-    public IReadOnlyList<LoadedExtension> Extensions => _extensions;
+    public IReadOnlyList<LoadedExtension> Extensions => Volatile.Read(ref _extensions);
 
     /// <summary>
     /// Occurs on the UI thread when an extension is loaded or unloaded, or when the state of an extension changes.
@@ -56,21 +54,76 @@ sealed class ExtensionLoader(
     /// after vatSys loads the profile.
     /// </summary>
     /// <remarks>
-    /// The loader reads all the manifests and checks them before it loads an assembly. It shows the problems in the vatSys
-    /// error window, and starts the extensions that have no problem.
+    /// <para>The loader does these steps:</para>
+    /// <list type="number">
+    /// <item>It reads the manifest of the profile.</item>
+    /// <item>It reads the manifests of all the installed extensions. It does not load an assembly.</item>
+    /// <item>
+    /// It adds all the extensions to <see cref="Extensions"/>, and finds the start order and the problems (see
+    /// <see cref="ExtensionResolver"/>). The extensions that have a problem stay in the list, but cannot start.
+    /// </item>
+    /// <item>It starts the extensions in the start order.</item>
+    /// </list>
+    /// <para>The loader shows the problems in the vatSys error window.</para>
     /// </remarks>
     public async Task LoadInstalledExtensions()
     {
         var profileDirectory = ProfileDirectoryResolver.TryGetProfileDirectory(out var directory) ? directory.FullName : null;
-        await LoadProfileManifest(profileDirectory);
+        _profileManifest = await LoadProfileManifest(profileDirectory);
 
         // The profile directories first, so that for two copies of the same version, the copy in the profile starts
-        var directories = ExtensionLocations.GetSearchDirectories(profileDirectory);
+        var extensions = ReadExtensions(ExtensionLocations.GetSearchDirectories(profileDirectory));
+        packageCache.RemoveUnused();
+
+        SetExtensions([.._extensions, ..extensions]);
+        var resolution = Resolve();
+        foreach (var profileError in resolution.ProfileErrors)
+        {
+            errorWindow.Show(profileError);
+        }
+
+        foreach (var extension in resolution.StartOrder)
+        {
+            if (CanStart(extension))
+            {
+                await StartWithDependencies(extension, []);
+            }
+        }
+    }
+
+    // Without a manifest, the profile allows all the extensions
+    async Task<ProfileManifest?> LoadProfileManifest(string? profileDirectory)
+    {
+        if (profileDirectory is null)
+            return null;
+
+        try
+        {
+            var result = await profileManifestLoader.LoadAsync(profileDirectory);
+            foreach (var warning in result.Warnings)
+            {
+                errorWindow.Show(warning);
+            }
+
+            return result.Manifest;
+        }
+        catch (Exception ex)
+        {
+            errorWindow.Show($"Cannot read the extension manifest of the profile. All the extensions are allowed. {ex.Message}");
+            return null;
+        }
+    }
+
+    // Reads the manifests of the extensions in the directories. If a manifest cannot be read, the loader shows the error
+    // and reads the other manifests.
+    List<LoadedExtension> ReadExtensions(IEnumerable<string> directories)
+    {
+        var extensions = new List<LoadedExtension>();
         foreach (var sourcePath in directories.SelectMany(ExtensionLocations.FindExtensions))
         {
             try
             {
-                _extensions.Add(LoadExtension(sourcePath));
+                extensions.Add(LoadExtension(sourcePath));
             }
             catch (Exception ex)
             {
@@ -78,66 +131,47 @@ sealed class ExtensionLoader(
             }
         }
 
-        packageCache.RemoveUnused();
-
-        var resolution = ExtensionResolver.Resolve(_extensions, _profileManifest);
-        foreach (var disallowed in resolution.Disallowed)
-            disallowed.Key.DisallowedReason = disallowed.Value;
-
-        foreach (var problem in resolution.Problems)
-        {
-            problem.Key.State = ExtensionState.Failed;
-            problem.Key.Log.Add(LogLevel.Error, LogCategory, $"Cannot start: {problem.Value}");
-            errorWindow.Show($"Cannot start the extension {problem.Key.Name}: {problem.Value}");
-        }
-
-        foreach (var profileError in resolution.ProfileErrors)
-            errorWindow.Show(profileError);
-
-        RaiseChanged();
-
-        foreach (var extension in resolution.StartOrder)
-        {
-            if (CanStart(extension))
-                await StartWithDependencies(extension, []);
-        }
+        return extensions;
     }
 
-    async Task LoadProfileManifest(string? profileDirectory)
+    // Finds the problems of all the loaded extensions again. The loader shows only the problems that changed.
+    Resolution Resolve()
     {
-        if (profileDirectory is null)
-            return;
+        var resolution = ExtensionResolver.Resolve(_extensions, _profileManifest);
+        foreach (var extension in _extensions)
+        {
+            var problem = resolution.Problems.TryGetValue(extension, out var p) ? p : null;
+            if (problem == extension.Problem)
+                continue;
 
-        try
-        {
-            var warnings = new List<string>();
-            _profileManifest = await profileManifestLoader.LoadAsync(profileDirectory, warnings);
-            foreach (var warning in warnings)
-                errorWindow.Show(warning);
+            extension.Problem = problem;
+            if (problem is not null)
+            {
+                extension.Log.Add(LogLevel.Error, LogCategory, $"Cannot start: {problem}");
+                errorWindow.Show($"Cannot start the extension {extension.Name}: {problem}");
+            }
         }
-        catch (Exception ex)
-        {
-            // Without the manifest, the profile allows all the extensions
-            errorWindow.Show($"Cannot read the extension manifest of the profile. All the extensions are allowed. {ex.Message}");
-        }
+
+        RaiseChanged();
+        return resolution;
     }
 
     /// <summary>
-    /// Loads the extension. The extension does not start.
+    /// Loads the extension, and finds the problems of all the extensions again. The extension does not start.
     /// </summary>
     /// <param name="sourcePath">The path of a <c>.vsext</c> file, or of an <c>extension.json</c> file.</param>
     /// <exception cref="InvalidDataException">The package or the manifest is not valid.</exception>
     public LoadedExtension Load(string sourcePath)
     {
         var extension = LoadExtension(sourcePath);
-        _extensions.Add(extension);
-        RaiseChanged();
+        SetExtensions([.._extensions, extension]);
+        Resolve();
         return extension;
     }
 
     /// <summary>
-    /// Disables the extension and the extensions that depend on it, and removes the extension from the list. The
-    /// assembly stays in memory until vatSys closes.
+    /// Disables the extension and the extensions that depend on it, removes the extension from the list, and finds the
+    /// problems of the other extensions again. The assembly stays in memory until vatSys closes.
     /// </summary>
     /// <exception cref="InvalidOperationException">The extension starts or stops.</exception>
     public async Task Unload(LoadedExtension extension)
@@ -147,14 +181,14 @@ sealed class ExtensionLoader(
 
         await Stop(extension);
 
-        _extensions.Remove(extension);
-        RaiseChanged();
+        SetExtensions(_extensions.Where(e => e != extension).ToArray());
+        Resolve();
     }
 
     /// <summary>
     /// Reads the source of the extension again, and puts the new build in the place of the old build. If the old build
     /// runs, the loader stops it and the extensions that depend on it. Then it starts the new build and those extensions
-    /// again.
+    /// again. If the new build has a problem, it does not start (see <see cref="LoadedExtension.Problem"/>).
     /// </summary>
     /// <returns>The new build of the extension.</returns>
     /// <exception cref="InvalidOperationException">The extension starts or stops, or the new build has a different ID.</exception>
@@ -175,13 +209,17 @@ sealed class ExtensionLoader(
         var wasRunning = extension.State == ExtensionState.Running;
         var dependents = GetRunningDependents(extension);
         if (wasRunning)
+        {
             await Stop(extension);
+        }
 
-        _extensions[_extensions.IndexOf(extension)] = newExtension;
-        RaiseChanged();
+        SetExtensions(_extensions.Select(e => e == extension ? newExtension : e).ToArray());
+        Resolve();
 
-        if (!wasRunning)
+        if (!wasRunning || !CanStart(newExtension))
+        {
             return newExtension;
+        }
 
         await Start(newExtension);
 
@@ -189,7 +227,9 @@ sealed class ExtensionLoader(
         foreach (var dependent in Enumerable.Reverse(dependents))
         {
             if (CanStart(dependent))
+            {
                 await Start(dependent);
+            }
         }
 
         return newExtension;
@@ -202,26 +242,18 @@ sealed class ExtensionLoader(
             ? packageCache.Extract(sourcePath)
             : sourcePath;
 
-        var manifest = ExtensionManifest.Read(manifestPath);
-        var extension = new LoadedExtension(manifest, sourcePath)
-        {
-            DisallowedReason = ExtensionResolver.GetDisallowedReason(manifest, _profileManifest)
-        };
-
+        var extension = new LoadedExtension(ExtensionManifest.Read(manifestPath), sourcePath);
         extension.Log.Add(LogLevel.Information, LogCategory, $"Loaded {extension.Name} {extension.Version} from {sourcePath}");
-        if (extension.DisallowedReason is not null)
-            extension.Log.Add(LogLevel.Warning, LogCategory, $"The profile does not allow this extension: {extension.DisallowedReason}");
-
         return extension;
     }
 
     /// <summary>
-    /// <c>true</c> if the extension is stopped or failed, the profile allows it, and no other build of it runs.
+    /// <c>true</c> if the extension is stopped or failed, it has no problem, and no other build of it runs.
     /// </summary>
     public bool CanStart(LoadedExtension extension)
     {
         return extension.State is ExtensionState.Stopped or ExtensionState.Failed &&
-            extension.DisallowedReason is null &&
+            extension.Problem is null &&
             !IsAnotherBuildActive(extension);
     }
 
@@ -275,8 +307,8 @@ sealed class ExtensionLoader(
     {
         if (!CanStart(extension))
         {
-            throw new InvalidOperationException(extension.DisallowedReason is not null
-                ? $"Cannot start {extension.Name}. The profile does not allow it: {extension.DisallowedReason}"
+            throw new InvalidOperationException(extension.Problem is not null
+                ? $"Cannot start {extension.Name}: {extension.Problem}"
                 : $"Cannot start {extension.Name}. It already runs, or another build of it runs.");
         }
 
@@ -286,11 +318,17 @@ sealed class ExtensionLoader(
         foreach (var dependency in extension.Manifest.Dependencies)
         {
             var range = dependency.Value;
-            if (_extensions.Any(e => e.Id == dependency.Key && e.State == ExtensionState.Running && range.Satisfies(e.Version)))
+            if (_extensions.Any(e =>
+                    e.Id == dependency.Key &&
+                    e.State == ExtensionState.Running &&
+                    range.Satisfies(e.Version)))
                 continue;
 
             var available = _extensions
-                .Where(e => e.Id == dependency.Key && range.Satisfies(e.Version) && CanStart(e))
+                .Where(e =>
+                    e.Id == dependency.Key &&
+                    range.Satisfies(e.Version) &&
+                    CanStart(e))
                 .OrderByDescending(e => e.Version)
                 .FirstOrDefault()
                 ?? throw new InvalidOperationException(
@@ -333,26 +371,35 @@ sealed class ExtensionLoader(
             return;
 
         foreach (var dependent in GetRunningDependents(extension))
+        {
             await StopExtension(dependent);
+        }
 
         await StopExtension(extension);
     }
 
     /// <summary>
-    /// Stops all the extensions that run, in the opposite sequence of their start. This method does not wait for the
-    /// extensions to stop, because vatSys closes after it.
+    /// Stops all the extensions that run. Each extension stops after the extensions that depend on it. This method does
+    /// not wait for the extensions to stop, because vatSys closes after it.
     /// </summary>
     public void StopAll()
     {
-        foreach (var extension in Enumerable.Reverse(_runningExtensions).ToList())
+        var stopped = new HashSet<LoadedExtension>();
+        foreach (var extension in _extensions.Where(e => e.State == ExtensionState.Running))
         {
-            try
+            foreach (var toStop in GetRunningDependents(extension).Append(extension))
             {
-                _ = extension.StopAsync(CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                errorWindow.Show($"Cannot stop the extension {extension.Name}: {ex.Message}");
+                if (!stopped.Add(toStop))
+                    continue;
+
+                try
+                {
+                    _ = toStop.StopAsync(CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    errorWindow.Show($"Cannot stop the extension {toStop.Name}: {ex.Message}");
+                }
             }
         }
     }
@@ -380,13 +427,10 @@ sealed class ExtensionLoader(
     void SetState(LoadedExtension extension, ExtensionState state)
     {
         extension.State = state;
-
-        _runningExtensions.Remove(extension);
-        if (state == ExtensionState.Running)
-            _runningExtensions.Add(extension);
-
         RaiseChanged();
     }
+
+    void SetExtensions(LoadedExtension[] extensions) => Volatile.Write(ref _extensions, extensions);
 
     void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
 }

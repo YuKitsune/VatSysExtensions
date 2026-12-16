@@ -4,6 +4,7 @@
     <Project Path="TagListExtension/TagListExtension.csproj" />
   </Folder>
   <Project Path="VatSysExtensionHost/VatSysExtensionHost.csproj" />
+  <Project Path="VatSysExtensionHost.Tests/VatSysExtensionHost.Tests.csproj" />
   <Project Path="VatSysExtensions.Core/VatSysExtensions.Core.csproj" />
   <Project Path="VatSysExtensions.Fallout/VatSysExtensions.Fallout.csproj" />
   <Project Path="VatSysExtensions.Hosting/VatSysExtensions.Hosting.csproj" />

@@ -10,6 +10,10 @@
 
 
     <ItemGroup>
+      <InternalsVisibleTo Include="VatSysExtensionHost.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
       <!-- The UI of the Extension Manager. The host does not reference VatSysExtensions.Hosting: it calls the extensions with reflection. -->
       <ProjectReference Include="..\VatSysExtensions.Core\VatSysExtensions.Core.csproj" />
       <ProjectReference Include="..\VatSysExtensions.Wpf\VatSysExtensions.Wpf.csproj" />

@@ -4,6 +4,13 @@ using System.Net.Http;
 namespace VatSysExtensionHost;
 
 /// <summary>
+/// The result of <see cref="ProfileManifestLoader.LoadAsync"/>.
+/// </summary>
+/// <param name="Manifest">The manifest, or <c>null</c> if the profile has no manifest.</param>
+/// <param name="Warnings">The problems that did not stop the load (for example, a failed download).</param>
+sealed record ProfileManifestResult(ProfileManifest? Manifest, IReadOnlyList<string> Warnings);
+
+/// <summary>
 /// Reads the <c>extensions.json</c> file of the profile. If the file has a <c>source</c>, the loader downloads the
 /// manifest from that URL, and keeps a copy for when the URL is not available.
 /// </summary>
@@ -19,20 +26,20 @@ sealed class ProfileManifestLoader(string cacheDirectory)
     /// Reads the manifest of the profile.
     /// </summary>
     /// <param name="profileDirectory">The directory of the vatSys profile.</param>
-    /// <param name="warnings">Receives the problems that do not stop the load (for example, a failed download).</param>
-    /// <returns>The manifest, or <c>null</c> if the profile has no manifest.</returns>
     /// <exception cref="InvalidDataException">The manifest is not valid.</exception>
     /// <exception cref="InvalidOperationException">The remote manifest cannot be used, and there is no copy.</exception>
-    public async Task<ProfileManifest?> LoadAsync(string profileDirectory, ICollection<string> warnings)
+    public async Task<ProfileManifestResult> LoadAsync(string profileDirectory)
     {
         var localPath = Path.Combine(profileDirectory, ProfileManifest.FileName);
         if (!File.Exists(localPath))
-            return null;
+            return new ProfileManifestResult(null, []);
 
         var localJson = File.ReadAllText(localPath);
         var source = ProfileManifest.ReadSource(localJson, localPath);
         if (source is null)
-            return ProfileManifest.Parse(localJson, localPath);
+        {
+            return new ProfileManifestResult(ProfileManifest.Parse(localJson, localPath), []);
+        }
 
         // The remote manifest replaces the local manifest
         var copyPath = Path.Combine(cacheDirectory, $"{Hashing.Sha256(source.AbsoluteUri)}.json");
@@ -43,22 +50,26 @@ sealed class ProfileManifestLoader(string cacheDirectory)
             // Check the manifest before it replaces the copy, so that the copy is always valid
             var manifest = ProfileManifest.Parse(remoteJson, source.AbsoluteUri);
             if (ProfileManifest.ReadSource(remoteJson, source.AbsoluteUri) is not null)
+            {
                 throw new InvalidDataException($"{source} is a remote manifest, thus it cannot have a source");
+            }
 
             Directory.CreateDirectory(cacheDirectory);
             File.WriteAllText(copyPath, remoteJson);
-            return manifest;
+            return new ProfileManifestResult(manifest, []);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException)
         {
             // A failed download or a manifest that is not valid uses the copy, so that a bad change to the remote
             // manifest does not stop the extensions
             if (!File.Exists(copyPath))
-                throw new InvalidOperationException($"Cannot use the extension manifest from {source}: {ex.Message}", ex);
+            {
+                throw new InvalidOperationException($"Cannot use the extension manifest from {source}: {ex.Message}",
+                    ex);
+            }
 
-            warnings.Add(
-                $"Cannot use the extension manifest from {source}: {ex.Message}. The extension host uses the copy from {File.GetLastWriteTime(copyPath):g}.");
-            return ProfileManifest.Parse(File.ReadAllText(copyPath), copyPath);
+            var warning = $"Cannot use the extension manifest from {source}: {ex.Message}. The extension host uses the copy from {File.GetLastWriteTime(copyPath):g}.";
+            return new ProfileManifestResult(ProfileManifest.Parse(File.ReadAllText(copyPath), copyPath), [warning]);
         }
     }
 

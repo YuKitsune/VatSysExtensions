@@ -8,8 +8,6 @@ namespace VatSysExtensionHost;
 /// </summary>
 static class ExtensionLocations
 {
-    // The vatSys plugin directories. vatSys reads only the .dll files in them, thus it ignores the .vsext files. It loads the
-    // .dll files of an extension directory, and locks them.
     const string PluginsDirectoryName = "Plugins";
 
     /// <summary>
@@ -22,25 +20,17 @@ static class ExtensionLocations
     /// <param name="profileDirectory">The directory of the vatSys profile, or <c>null</c> if no profile is loaded.</param>
     public static IReadOnlyList<string> GetSearchDirectories(string? profileDirectory)
     {
-        // vatSys.exe is in <vatSys directory>\bin
-        var binDirectory = Path.GetDirectoryName(typeof(MMI).Assembly.Location);
-
         var directories = new List<string>();
-        if (profileDirectory is not null)
+        if (!string.IsNullOrEmpty(profileDirectory))
             directories.Add(Path.Combine(profileDirectory, PluginsDirectoryName));
 
-        directories.Add(Path.Combine(binDirectory, PluginsDirectoryName));
+        // vatSys.exe is in <vatSys directory>\bin
+        var binDirectory = Path.GetDirectoryName(typeof(MMI).Assembly.Location);
+        if (!string.IsNullOrEmpty(binDirectory))
+            directories.Add(Path.Combine(binDirectory, PluginsDirectoryName));
+
         return directories;
     }
-
-    /// <summary>
-    /// The path of the cache of a type of file (for example, the extracted packages).
-    /// </summary>
-    public static string GetCacheDirectory(string name) =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "VatSysExtensions",
-            name);
 
     /// <summary>
     /// Finds the extensions in a directory: each <c>.vsext</c> file, and each subdirectory that has an
@@ -59,4 +49,13 @@ static class ExtensionLocations
 
         return packages.Concat(manifests);
     }
+
+    /// <summary>
+    /// The path of the cache of a type of file (for example, the extracted packages).
+    /// </summary>
+    public static string GetCacheDirectory(string name) =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "VatSysExtensions",
+            name);
 }

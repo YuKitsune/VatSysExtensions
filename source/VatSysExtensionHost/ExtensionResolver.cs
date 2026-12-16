@@ -6,12 +6,12 @@ namespace VatSysExtensionHost;
 /// The result of <see cref="ExtensionResolver.Resolve"/>.
 /// </summary>
 /// <param name="StartOrder">The extensions to start, in this sequence. Each extension comes after its dependencies.</param>
-/// <param name="Disallowed">The extensions that the profile does not allow, and the reason for each.</param>
-/// <param name="Problems">The extensions that cannot start, and the reason for each.</param>
+/// <param name="Problems">
+/// The extensions that cannot start (for example, the profile does not allow them), and the reason for each.
+/// </param>
 /// <param name="ProfileErrors">The requirements of the profile that are not met.</param>
 sealed record Resolution(
     IReadOnlyList<LoadedExtension> StartOrder,
-    IReadOnlyDictionary<LoadedExtension, string> Disallowed,
     IReadOnlyDictionary<LoadedExtension, string> Problems,
     IReadOnlyList<string> ProfileErrors);
 
@@ -36,11 +36,8 @@ static class ExtensionResolver
     // The choices change only when a range needs an older version. This limit stops a loop that does not end.
     const int MaxIterations = 100;
 
-    /// <summary>
-    /// Gets why the profile does not allow the extension.
-    /// </summary>
-    /// <returns>The reason, or <c>null</c> if the profile allows the extension.</returns>
-    public static string? GetDisallowedReason(ExtensionManifest manifest, ProfileManifest? profile)
+    // Gets why the profile does not allow the extension, or null if the profile allows it
+    static string? GetDisallowedReason(ExtensionManifest manifest, ProfileManifest? profile)
     {
         if (profile is null)
             return null;
@@ -56,25 +53,28 @@ static class ExtensionResolver
 
     public static Resolution Resolve(IReadOnlyList<LoadedExtension> extensions, ProfileManifest? profile)
     {
-        var disallowed = new Dictionary<LoadedExtension, string>();
         var problems = new Dictionary<LoadedExtension, string>();
         var failedIds = new HashSet<string>();
 
-        // The versions that the profile allows. The extensions that are not in the profile range stay loaded, but do not
-        // start.
+        // The versions that the profile allows
         var candidates = new List<LoadedExtension>();
         foreach (var extension in extensions)
         {
             var reason = GetDisallowedReason(extension.Manifest, profile);
             if (reason is not null)
             {
-                disallowed.Add(extension, reason);
+                problems.Add(extension, $"The profile does not allow this extension: {reason}");
                 continue;
             }
 
             var range = profile?.FindRule(extension.Id)?.Version;
-            if (range is null || range.Satisfies(extension.Version))
-                candidates.Add(extension);
+            if (range is not null && !range.Satisfies(extension.Version))
+            {
+                problems.Add(extension, $"The profile allows only the versions {range.ToNormalizedString()} of this extension");
+                continue;
+            }
+
+            candidates.Add(extension);
         }
 
         // The latest version first. The sort is stable, thus for the same version the first location wins.
@@ -91,7 +91,7 @@ static class ExtensionResolver
             ? []
             : GetProfileErrors(profile, extensions, startOrder, problems);
 
-        return new Resolution(startOrder, disallowed, problems, profileErrors);
+        return new Resolution(startOrder, problems, profileErrors);
     }
 
     static void ChooseDependencyVersions(
@@ -241,20 +241,21 @@ static class ExtensionResolver
 
             var range = rule.Version is null ? "" : $" {rule.Version.ToNormalizedString()}";
             var installed = extensions.Where(e => e.Id == rule.Id).ToList();
-            var problem = installed.Select(e => problems.TryGetValue(e, out var p) ? p : null).FirstOrDefault(p => p is not null);
+            var inRange = installed.Where(e => rule.Version is null || rule.Version.Satisfies(e.Version)).ToList();
 
             if (installed.Count == 0)
             {
                 errors.Add($"The profile needs the extension {rule.Id}{range}, but it is not installed.");
             }
-            else if (problem is not null)
-            {
-                errors.Add($"The profile needs the extension {installed[0].Name}{range}, but it cannot start: {problem}.");
-            }
-            else
+            else if (inRange.Count == 0)
             {
                 var versions = string.Join(", ", installed.Select(e => e.Version.ToFullString()));
                 errors.Add($"The profile needs the extension {installed[0].Name}{range}, but no installed version is in that range. Installed: {versions}.");
+            }
+            else
+            {
+                var problem = inRange.Select(e => problems.TryGetValue(e, out var p) ? p : null).FirstOrDefault(p => p is not null);
+                errors.Add($"The profile needs the extension {installed[0].Name}{range}, but it cannot start: {problem}.");
             }
         }
 

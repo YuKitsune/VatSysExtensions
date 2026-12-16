@@ -81,7 +81,7 @@ public partial class ExtensionItemViewModel : ObservableObject
     /// </summary>
     public string Source { get; }
 
-    public string StateText => Extension?.DisallowedReason is not null && State == ExtensionState.Stopped ? "Disallowed" : State switch
+    public string StateText => Extension?.Problem is not null && State == ExtensionState.Stopped ? "Cannot start" : State switch
     {
         ExtensionState.Stopped => "Disabled",
         ExtensionState.Starting => "Enabling...",
@@ -105,8 +105,8 @@ public partial class ExtensionItemViewModel : ObservableObject
         CanReload = State == ExtensionState.Running;
         EnableBlockedReason = State switch
         {
-            ExtensionState.Stopped or ExtensionState.Failed when Extension.DisallowedReason is not null =>
-                $"The profile does not allow this extension: {Extension.DisallowedReason}",
+            ExtensionState.Stopped or ExtensionState.Failed when Extension.Problem is not null =>
+                $"This extension cannot start: {Extension.Problem}",
             ExtensionState.Stopped or ExtensionState.Failed when _loader.IsAnotherBuildActive(Extension) =>
                 "Another build of this extension is enabled. Disable it first.",
             _ => null

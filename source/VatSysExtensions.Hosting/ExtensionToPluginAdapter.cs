@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using vatsys;
 using vatsys.Plugin;
+using VatSysExtensions.Core;
 
 namespace VatSysExtensions.Hosting;
 
@@ -21,6 +22,10 @@ namespace VatSysExtensions.Hosting;
 /// vatSys has no log for the plugins, thus the logs of the extension go to <see cref="Trace"/>. If the start fails, the
 /// vatSys error window shows the error.
 /// </para>
+/// <para>
+/// The adapter gives the vatSys plugin calls to the callbacks and the providers that the extension added with
+/// <see cref="IVatSysEvents"/> and <see cref="ICustomItemRegistry"/>.
+/// </para>
 /// </remarks>
 /// <example>
 /// <code>
@@ -29,7 +34,8 @@ namespace VatSysExtensions.Hosting;
 /// </code>
 /// </example>
 /// <typeparam name="TExtension">The class that implements <see cref="IExtension"/>.</typeparam>
-public abstract class ExtensionToPluginAdapter<TExtension> : IPlugin where TExtension : IExtension, new()
+public abstract class ExtensionToPluginAdapter<TExtension> : IPlugin, ILabelPlugin, IStripPlugin
+    where TExtension : IExtension, new()
 {
     readonly ExtensionRunner _runner;
     readonly string _id;
@@ -51,15 +57,19 @@ public abstract class ExtensionToPluginAdapter<TExtension> : IPlugin where TExte
 
     public string Name { get; }
 
-    /// <summary>
-    /// vatSys calls this method when a flight data record changes. The extension does not get these updates.
-    /// </summary>
-    public virtual void OnFDRUpdate(FDP2.FDR updated) { }
+    public void OnFDRUpdate(FDP2.FDR updated) => _runner.OnFDRUpdate(updated);
 
-    /// <summary>
-    /// vatSys calls this method when a radar track changes. The extension does not get these updates.
-    /// </summary>
-    public virtual void OnRadarTrackUpdate(RDP.RadarTrack updated) { }
+    public void OnRadarTrackUpdate(RDP.RadarTrack updated) => _runner.OnRadarTrackUpdate(updated);
+
+    public CustomLabelItem? GetCustomLabelItem(string itemType, Track track, FDP2.FDR flightDataRecord, RDP.RadarTrack radarTrack) =>
+        _runner.GetCustomLabelItem(itemType, track, flightDataRecord, radarTrack);
+
+    public CustomColour? SelectASDTrackColour(Track track) => _runner.SelectASDTrackColour(track);
+
+    public CustomColour? SelectGroundTrackColour(Track track) => _runner.SelectGroundTrackColour(track);
+
+    public CustomStripItem? GetCustomStripItem(string itemType, Track track, FDP2.FDR flightDataRecord, RDP.RadarTrack radarTrack) =>
+        _runner.GetCustomStripItem(itemType, track, flightDataRecord, radarTrack);
 
     // Nothing waits for the start, thus this method must catch all the exceptions
     async Task StartAsync()

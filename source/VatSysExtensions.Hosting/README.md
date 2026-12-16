@@ -58,10 +58,13 @@ Each start uses a new instance of the class and a new service collection. The se
 
 - The logging services. The logs show in the Extension Manager.
 - `ExtensionContext`, which gives the extension ID and the path of the extension assembly.
+- `IVatSysEvents` and `ICustomItemRegistry`, which give the vatSys updates (`OnFDRUpdate` and `OnRadarTrackUpdate`) and the custom label items and strip items. See [VatSysExtensions.Core](../VatSysExtensions.Core#vatsys-updates-and-custom-items).
 
 The extension host calls `ConfigureExtension`, then `StartAsync`, and then `StopAsync`. After the stop, it disposes the service provider. It calls all the methods on the UI thread.
 
 `StopAsync` must undo all that `StartAsync` did. For example, close the windows, remove the menu items, remove the Harmony patches, and unsubscribe from the static events (such as `MMI.SelectedTrackChanged` and `Application.Idle`). If it does not, the old build continues to run at the same time as the new build.
+
+When the extension starts to stop, the extension host removes the `IVatSysEvents` callbacks and the `ICustomItemRegistry` providers, before it calls `StopAsync`.
 
 ## The manifest
 
@@ -125,6 +128,7 @@ The adapter runs the extension as a plugin, with the same services as in the ext
 
 - The extension starts when the vatSys message loop is idle for the first time, and stops when vatSys closes. vatSys cannot unload a plugin, thus you cannot stop or reload it while vatSys runs.
 - The logs go to `System.Diagnostics.Trace`, because vatSys has no log for the plugins. If the start fails, the vatSys error window shows the error.
+- The adapter implements `ILabelPlugin` and `IStripPlugin`. It calls the `IVatSysEvents` callbacks, and asks the providers in `ICustomItemRegistry`, as the extension host does.
 - `ExtensionContext.AssemblyPath` is the path of the plugin assembly.
 
 Build the plugin separately from the extension, with a symbol that adds the class (for example, `PLUGIN`). Do not install both builds at the same time: vatSys would run the extension two times. The [example extensions](../TagListExtension) build as both, with the `BuildAsPlugin` MSBuild property.
