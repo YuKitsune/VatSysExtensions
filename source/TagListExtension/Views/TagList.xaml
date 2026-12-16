@@ -4,11 +4,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewModels="clr-namespace:TagListExtension.ViewModels"
-             xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+             xmlns:extensions="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:TagListViewModel}"
              d:DesignHeight="150" d:DesignWidth="480"
-             Background="{toolbox:VatSysColour WindowBackground}"
+             Background="{extensions:VatSysColour WindowBackground}"
              HorizontalAlignment="Stretch"
              VerticalAlignment="Stretch">
     <UserControl.Resources>
@@ -18,15 +18,15 @@
             </ResourceDictionary.MergedDictionaries>
 
             <Style x:Key="StripTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TextBaseStyle}">
-                <Setter Property="Foreground" Value="{toolbox:VatSysColour StripText}" />
+                <Setter Property="Foreground" Value="{extensions:VatSysColour StripText}" />
                 <!-- A transparent background makes all of the text get the mouse, and not only the characters -->
                 <Setter Property="Background" Value="Transparent" />
             </Style>
 
             <DataTemplate x:Key="StripTemplate" DataType="viewModels:TagListItemViewModel">
                 <Border
-                    Background="{toolbox:VatSysColour StripBackground}"
-                    BorderBrush="{toolbox:VatSysColour StripText}"
+                    Background="{extensions:VatSysColour StripBackground}"
+                    BorderBrush="{extensions:VatSysColour StripText}"
                     BorderThickness="2"
                     HorizontalAlignment="Left">
                     <!--
@@ -69,7 +69,7 @@
                             -->
                             <TextBox Margin="-2"
                                      TextBlock.LineStackingStrategy="BlockLineHeight"
-                                     TextBlock.LineHeight="{Binding Source={x:Static toolbox:VatSysFont.Size}, Converter={StaticResource FontSizeToLineHeightConverter}}"
+                                     TextBlock.LineHeight="{Binding Source={x:Static extensions:VatSysFont.Size}, Converter={StaticResource FontSizeToLineHeightConverter}}"
                                      Text="{Binding GlobalOpsEditValue, UpdateSourceTrigger=PropertyChanged}"
                                      MaxLength="11"
                                      CharacterCasing="Upper"

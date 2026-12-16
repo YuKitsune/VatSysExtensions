@@ -62,7 +62,7 @@ When the window closes, it disposes the view model (the `DataContext` of the vie
 Add the styles to the resources of your view:
 
 ```xml
-<UserControl xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+<UserControl xmlns:extensions="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              xmlns:controls="clr-namespace:VatSysExtensions.Controls;assembly=VatSysExtensions.Wpf">
     <UserControl.Resources>
         <ResourceDictionary Source="/VatSysExtensions.Wpf;component/Styles.xaml" />
@@ -73,7 +73,7 @@ Add the styles to the resources of your view:
 Use the `VatSysColour` markup extension to get a colour from the vatSys profile:
 
 ```xml
-<TextBlock Foreground="{toolbox:VatSysColour InteractiveText}" />
+<TextBlock Foreground="{extensions:VatSysColour InteractiveText}" />
 ```
 
 `VatSysFont` gives the font of the vatSys windows. `Bevel` gives the brushes and the sizes of the vatSys bevels.
@@ -91,7 +91,7 @@ Most controls get the vatSys style automatically. Text, borders, and scroll view
 
 <!-- Borders. Also SunkenBorderStyle and OutlineBorderStyle. -->
 <!-- The style sets controls:Bevel.BorderType (Raised, Sunken, or Outline), which draws the bevel as the BorderBrush. -->
-<Border Style="{StaticResource RaisedBorderStyle}" Background="{toolbox:VatSysColour WindowBackground}" Padding="4">
+<Border Style="{StaticResource RaisedBorderStyle}" Background="{extensions:VatSysColour WindowBackground}" Padding="4">
     <TextBlock Style="{StaticResource GenericTextStyle}" Text="Raised" />
 </Border>
 
@@ -134,7 +134,7 @@ Most controls get the vatSys style automatically. Text, borders, and scroll view
 </TextBlock>
 
 <!-- Arrows -->
-<controls:Arrow Direction="Right" Foreground="{toolbox:VatSysColour WindowBackground}" />
+<controls:Arrow Direction="Right" Foreground="{extensions:VatSysColour WindowBackground}" />
 ```
 
 ## DPI awareness

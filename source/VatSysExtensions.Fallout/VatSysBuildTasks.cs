@@ -14,17 +14,31 @@ public static class VatSysBuildTasks
     const string SetupUrl = "https://vatsys.sawbe.com/downloads/vatSysSetup.zip";
 
     /// <summary>
-    /// Downloads the vatSys installer, and extracts the vatSys files from it. It does not install vatSys. A build can
-    /// then reference <c>vatSys.exe</c> on a computer that does not have vatSys (for example, a build server).
+    /// Finds the vatSys files that this task extracted before. If they are not there, the task downloads the vatSys
+    /// installer, and extracts the vatSys files from it. It does not install vatSys. A build can then reference
+    /// <c>vatSys.exe</c> on a computer that does not have vatSys (for example, a build server).
     /// </summary>
-    /// <param name="setupDirectory">The directory to extract vatSys to. The task deletes the files in it first.</param>
+    /// <remarks>
+    /// To get a new version of vatSys, delete <paramref name="setupDirectory"/>.
+    /// </remarks>
+    /// <param name="setupDirectory">
+    /// The directory to extract vatSys to. If it does not contain <c>bin\vatSys.exe</c>, the task deletes the files in it,
+    /// and then extracts vatSys.
+    /// </param>
     /// <returns>The path of <c>vatSys.exe</c>: <c>{setupDirectory}\bin\vatSys.exe</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// msiexec cannot extract the installer, or the installer does not contain <c>vatSys.exe</c>.
     /// </exception>
     [SupportedOSPlatform("windows")]
-    public static async Task<AbsolutePath> DownloadVatSys(AbsolutePath setupDirectory)
+    public static async Task<AbsolutePath> FindOrDownloadVatSys(AbsolutePath setupDirectory)
     {
+        var vatSysExePath = setupDirectory / "bin" / "vatSys.exe";
+        if (vatSysExePath.FileExists())
+        {
+            Log.Information("Using the vatSys.exe that was extracted before: {Path}", vatSysExePath);
+            return vatSysExePath;
+        }
+
         // Keep the downloaded files outside the setup directory, because the task deletes the files in it
         var downloadDirectory = (AbsolutePath)Path.Combine(Path.GetTempPath(), $"vatSysSetup-{Guid.NewGuid():N}");
         downloadDirectory.CreateDirectory();
@@ -64,7 +78,6 @@ public static class VatSysBuildTasks
                     $"msiexec cannot extract {msiPath}. The exit code is {process.ExitCode}. {error}");
             }
 
-            var vatSysExePath = setupDirectory / "bin" / "vatSys.exe";
             if (!vatSysExePath.FileExists())
                 throw new InvalidOperationException($"The vatSys installer does not contain {vatSysExePath}");
 

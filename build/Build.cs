@@ -113,8 +113,8 @@ class Build : FalloutBuild
         .Executes(() => Log.Information("Version: {Version}", GetSemanticVersion()));
 
     Target DownloadVatSys => _ => _
-        .OnlyWhenStatic(() => VatSysPath == null && !VatSysExePath.FileExists())
-        .Executes(() => VatSysBuildTasks.DownloadVatSys(VatSysSetupDirectory));
+        .OnlyWhenStatic(() => VatSysPath == null)
+        .Executes(() => VatSysBuildTasks.FindOrDownloadVatSys(VatSysSetupDirectory));
 
     Target Compile => _ => _
         .Description("Compiles the libraries")

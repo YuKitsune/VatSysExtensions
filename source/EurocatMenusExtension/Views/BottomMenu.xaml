@@ -5,13 +5,13 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:EurocatMenusExtension.Views"
              xmlns:viewModels="clr-namespace:EurocatMenusExtension.ViewModels"
-             xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+             xmlns:extensions="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              xmlns:system="clr-namespace:System;assembly=mscorlib"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:BottomMenuViewModel}"
              Height="56"
              d:DesignWidth="1920"
-             Background="{toolbox:VatSysColour WindowBackground}">
+             Background="{extensions:VatSysColour WindowBackground}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -54,11 +54,11 @@
                 <Setter Property="HorizontalAlignment" Value="Center" />
                 <Setter Property="VerticalAlignment" Value="Center" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="{toolbox:VatSysColour GenericText}" />
+                <Setter Property="BorderBrush" Value="{extensions:VatSysColour GenericText}" />
             </Style>
 
             <Style x:Key="GenericTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TextBaseStyle}">
-                <Setter Property="Foreground" Value="{toolbox:VatSysColour GenericText}" />
+                <Setter Property="Foreground" Value="{extensions:VatSysColour GenericText}" />
             </Style>
 
             <!-- The templates of the items. The bottom menu shows each item with the template of its type. -->
@@ -87,8 +87,8 @@
                             <BeginStoryboard x:Name="FlashStoryboard">
                                 <Storyboard RepeatBehavior="Forever">
                                     <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Button" Storyboard.TargetProperty="Background" Duration="0:0:1">
-                                        <DiscreteObjectKeyFrame KeyTime="0:0:0" Value="{toolbox:VatSysColour WindowWarning}" />
-                                        <DiscreteObjectKeyFrame KeyTime="0:0:0.5" Value="{toolbox:VatSysColour WindowBackground}" />
+                                        <DiscreteObjectKeyFrame KeyTime="0:0:0" Value="{extensions:VatSysColour WindowWarning}" />
+                                        <DiscreteObjectKeyFrame KeyTime="0:0:0.5" Value="{extensions:VatSysColour WindowBackground}" />
                                     </ObjectAnimationUsingKeyFrames>
                                 </Storyboard>
                             </BeginStoryboard>

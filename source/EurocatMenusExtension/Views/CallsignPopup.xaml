@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+             xmlns:extensions="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              mc:Ignorable="d">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -21,8 +21,8 @@
         The callsign at the top, and the buttons below it. The popup has a fixed width. There is no gap between the
         callsign, the sunken border, and the buttons.
     -->
-    <StackPanel Width="80" Background="{toolbox:VatSysColour WindowBackground}">
-        <Border BorderThickness="2" BorderBrush="{toolbox:VatSysColour GenericText}" Padding="4">
+    <StackPanel Width="80" Background="{extensions:VatSysColour WindowBackground}">
+        <Border BorderThickness="2" BorderBrush="{extensions:VatSysColour GenericText}" Padding="4">
             <TextBlock x:Name="CallsignText" Style="{StaticResource GenericTextStyle}" HorizontalAlignment="Center" />
         </Border>
 

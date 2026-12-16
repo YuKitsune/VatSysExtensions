@@ -6,12 +6,12 @@
              xmlns:local="clr-namespace:EurocatMenusExtension.Views"
              xmlns:viewModels="clr-namespace:EurocatMenusExtension.ViewModels"
              xmlns:sys="clr-namespace:System;assembly=mscorlib"
-             xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+             xmlns:extensions="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:TopMenuViewModel}"
              Height="96"
              d:DesignWidth="1920"
-             Background="{toolbox:VatSysColour WindowBackground}">
+             Background="{extensions:VatSysColour WindowBackground}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -61,7 +61,7 @@
             <!-- A box that shows a value. It has the same size and margin as a button. -->
             <Style x:Key="BoxStyle" TargetType="Border">
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="{toolbox:VatSysColour GenericText}" />
+                <Setter Property="BorderBrush" Value="{extensions:VatSysColour GenericText}" />
                 <Setter Property="Height" Value="{StaticResource ControlHeight}" />
                 <Setter Property="Margin" Value="{StaticResource ItemMargin}" />
                 <Setter Property="VerticalAlignment" Value="Center" />
@@ -72,7 +72,7 @@
             </Style>
 
             <Style x:Key="InteractiveLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource LabelStyle}">
-                <Setter Property="Foreground" Value="{toolbox:VatSysColour InteractiveText}" />
+                <Setter Property="Foreground" Value="{extensions:VatSysColour InteractiveText}" />
             </Style>
 
             <!--
@@ -195,7 +195,7 @@
         <DockPanel Style="{StaticResource SectionStyle}">
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource InteractiveLabelStyle}" Margin="{StaticResource ItemMargin}">Time</TextBlock>
             <StackPanel Margin="4,0" VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource LargeTextStyle}" Foreground="{toolbox:VatSysColour GenericText}" Text="{Binding Time}" />
+                <TextBlock Style="{StaticResource LargeTextStyle}" Foreground="{extensions:VatSysColour GenericText}" Text="{Binding Time}" />
                 <TextBlock Style="{StaticResource InteractiveLabelStyle}">Timer</TextBlock>
                 <!--
                     Shows the time when the timer goes off. It looks pressed after the timer has gone off.

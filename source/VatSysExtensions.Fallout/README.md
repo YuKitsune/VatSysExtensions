@@ -33,7 +33,8 @@ class Build : FalloutBuild
     Target Compile => _ => _
         .Executes(async () =>
         {
-            var vatSysExePath = await GetVatSysExePath();
+            // The parameter, or a vatSys that the build downloaded before or downloads now
+            var vatSysExePath = VatSysExePath ?? await VatSysBuildTasks.FindOrDownloadVatSys(TemporaryDirectory / "vatsys-setup");
             DotNetTasks.DotNetBuild(s => s
                 .SetProjectFile(RootDirectory / "source" / "MyExtension" / "MyExtension.csproj")
                 .SetConfiguration("Release")
@@ -49,19 +50,6 @@ class Build : FalloutBuild
     Target Install => _ => _
         .DependsOn(Compile)
         .Executes(() => ExtensionBuildTasks.Install(OutputDirectory, "My Extension", ProfileName));
-
-    // The parameter, or a vatSys that the build downloaded before, or a vatSys that the build downloads now
-    async Task<AbsolutePath> GetVatSysExePath()
-    {
-        if (VatSysExePath != null)
-            return VatSysExePath;
-
-        var setupDirectory = TemporaryDirectory / "vatsys-setup";
-        var downloadedExePath = setupDirectory / "bin" / "vatSys.exe";
-        return downloadedExePath.FileExists()
-            ? downloadedExePath
-            : await VatSysBuildTasks.DownloadVatSys(setupDirectory);
-    }
 }
 ```
 
@@ -80,7 +68,7 @@ The extension project must reference `vatSys.exe` with the `VatSysExePath` prope
 
 | Task | Description |
 |---|---|
-| `VatSysBuildTasks.DownloadVatSys` | Downloads the vatSys installer, and extracts the vatSys files to the directory without an installation. Returns the path of `vatSys.exe`. Use it to compile against vatSys on a computer that does not have vatSys (for example, a build server). Windows only. |
+| `VatSysBuildTasks.FindOrDownloadVatSys` | Returns the path of `vatSys.exe` in the directory. If it is not there, the task downloads the vatSys installer, and extracts the vatSys files to the directory without an installation. Use it to compile against vatSys on a computer that does not have vatSys (for example, a build server). To get a new version of vatSys, delete the directory. Windows only. |
 | `ExtensionBuildTasks.Pack` | Makes `{id}-{version}.vsext` from the output directory. The directory must contain `extension.json`. The `extension.json` in the package gets the version that you give (a SemVer 2.0 version). The file in the output directory does not change. |
 | `ExtensionBuildTasks.Install` | Copies the extension to `{plugins directory}\{directoryName}`. The manifest is copied as it is, with the version that it already has. |
 | `ExtensionBuildTasks.Uninstall` | Deletes `{plugins directory}\{directoryName}`. |

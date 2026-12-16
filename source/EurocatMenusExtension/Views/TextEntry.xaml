@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+             xmlns:extensions="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              mc:Ignorable="d">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -17,7 +17,7 @@
         The content of a popup with one text box, and an optional title above it.
         The same as the custom period popup in the CPDLC plugin.
     -->
-    <Border Style="{StaticResource RaisedBorderStyle}" Background="{toolbox:VatSysColour WindowBackground}">
+    <Border Style="{StaticResource RaisedBorderStyle}" Background="{extensions:VatSysColour WindowBackground}">
         <StackPanel>
             <TextBlock x:Name="TitleText" Style="{StaticResource GenericTextStyle}" HorizontalAlignment="Center" Margin="2" />
             <TextBox x:Name="InputBox" Width="80" Height="24" Margin="2" KeyDown="InputBox_KeyDown" />

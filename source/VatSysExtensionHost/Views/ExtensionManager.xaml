@@ -5,12 +5,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:VatSysExtensionHost"
              xmlns:viewModels="clr-namespace:VatSysExtensionHost.ViewModels"
-             xmlns:toolbox="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
+             xmlns:extensions="clr-namespace:VatSysExtensions;assembly=VatSysExtensions.Wpf"
              xmlns:controls="clr-namespace:VatSysExtensions.Controls;assembly=VatSysExtensions.Wpf"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewModels:ExtensionManagerViewModel, IsDesignTimeCreatable=True}"
              d:DesignHeight="500" d:DesignWidth="800"
-             Background="{toolbox:VatSysColour WindowBackground}"
+             Background="{extensions:VatSysColour WindowBackground}"
              HorizontalAlignment="Stretch"
              VerticalAlignment="Stretch">
     <UserControl.Resources>
@@ -24,31 +24,31 @@
                 <Setter Property="Width" Value="10" />
                 <Setter Property="Height" Value="10" />
                 <Setter Property="StrokeThickness" Value="1" />
-                <Setter Property="Stroke" Value="{toolbox:VatSysColour NonInteractiveText}" />
+                <Setter Property="Stroke" Value="{extensions:VatSysColour NonInteractiveText}" />
                 <Setter Property="Fill" Value="Transparent" />
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding State}" Value="{x:Static local:ExtensionState.Running}">
-                        <Setter Property="Stroke" Value="{toolbox:VatSysColour InteractiveText}" />
-                        <Setter Property="Fill" Value="{toolbox:VatSysColour InteractiveText}" />
+                        <Setter Property="Stroke" Value="{extensions:VatSysColour InteractiveText}" />
+                        <Setter Property="Fill" Value="{extensions:VatSysColour InteractiveText}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding State}" Value="{x:Static local:ExtensionState.Starting}">
-                        <Setter Property="Stroke" Value="{toolbox:VatSysColour WindowWarning}" />
-                        <Setter Property="Fill" Value="{toolbox:VatSysColour WindowWarning}" />
+                        <Setter Property="Stroke" Value="{extensions:VatSysColour WindowWarning}" />
+                        <Setter Property="Fill" Value="{extensions:VatSysColour WindowWarning}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding State}" Value="{x:Static local:ExtensionState.Stopping}">
-                        <Setter Property="Stroke" Value="{toolbox:VatSysColour WindowWarning}" />
-                        <Setter Property="Fill" Value="{toolbox:VatSysColour WindowWarning}" />
+                        <Setter Property="Stroke" Value="{extensions:VatSysColour WindowWarning}" />
+                        <Setter Property="Fill" Value="{extensions:VatSysColour WindowWarning}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding State}" Value="{x:Static local:ExtensionState.Failed}">
-                        <Setter Property="Stroke" Value="{toolbox:VatSysColour WindowEmergency}" />
-                        <Setter Property="Fill" Value="{toolbox:VatSysColour WindowEmergency}" />
+                        <Setter Property="Stroke" Value="{extensions:VatSysColour WindowEmergency}" />
+                        <Setter Property="Fill" Value="{extensions:VatSysColour WindowEmergency}" />
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
 
             <Style x:Key="LabelTextStyle" TargetType="TextBlock" BasedOn="{StaticResource GenericTextStyle}">
                 <Setter Property="Margin" Value="0,1,12,1" />
-                <Setter Property="Foreground" Value="{toolbox:VatSysColour NonInteractiveText}" />
+                <Setter Property="Foreground" Value="{extensions:VatSysColour NonInteractiveText}" />
             </Style>
 
             <Style x:Key="ValueTextStyle" TargetType="TextBlock" BasedOn="{StaticResource GenericTextStyle}">
@@ -96,7 +96,7 @@
                 <!-- The list box item has no selection colour. Thus, the template shows the selection. -->
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                        <Setter TargetName="ItemBorder" Property="Background" Value="{toolbox:VatSysColour WindowButtonDepressed}" />
+                        <Setter TargetName="ItemBorder" Property="Background" Value="{extensions:VatSysColour WindowButtonDepressed}" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
