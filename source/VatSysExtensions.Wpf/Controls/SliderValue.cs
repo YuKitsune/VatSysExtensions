@@ -13,14 +13,14 @@ public static class SliderValue
     /// </summary>
     /// <remarks>
     /// The default value is <c>true</c>. If the value is <c>false</c>, the slider does not show its value, and it does
-    /// not keep space for the value above the bar.
+    /// not keep space for the value above the bar. The value is inherited, thus the thumb of the slider gets it.
     /// </remarks>
     public static readonly DependencyProperty IsVisibleProperty =
         DependencyProperty.RegisterAttached(
             "IsVisible",
             typeof(bool),
             typeof(SliderValue),
-            new FrameworkPropertyMetadata(true));
+            new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.Inherits));
 
     /// <summary>
     /// Gets a value that shows if the slider shows its value above the thumb.

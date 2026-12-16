@@ -632,6 +632,7 @@
                                                     Without it, the value makes the thumb wider.
                                                 -->
                                                 <TextBlock
+                                                    x:Name="Value"
                                                     Grid.Row="0"
                                                     Grid.ColumnSpan="2"
                                                     Margin="-100,0"
@@ -639,7 +640,6 @@
                                                     TextAlignment="Center"
                                                     IsHitTestVisible="False"
                                                     Style="{StaticResource TextBaseStyle}"
-                                                    Visibility="{Binding (controls:SliderValue.IsVisible), RelativeSource={RelativeSource AncestorType={x:Type Slider}}, Converter={StaticResource BoolToVisibilityConverter}}"
                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Slider}}}"
                                                     Text="{Binding Value, RelativeSource={RelativeSource AncestorType={x:Type Slider}}}" />
 
@@ -657,6 +657,18 @@
                                                     Style="{StaticResource RaisedBorderStyle}"
                                                     Background="{local:VatSysColour WindowBackground}" />
                                             </Grid>
+
+                                            <!--
+                                                The thumb inherits SliderValue.IsVisible from the slider. Use a trigger,
+                                                and not a binding: WPF resolves the type of a binding path only when it
+                                                makes the template, and in a merged plugin assembly it cannot find the
+                                                type. Then the binding fails, and the value stays visible.
+                                            -->
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="controls:SliderValue.IsVisible" Value="False">
+                                                    <Setter TargetName="Value" Property="Visibility" Value="Collapsed" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
