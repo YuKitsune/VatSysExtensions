@@ -248,19 +248,19 @@ sealed class ExtensionLoader(
     }
 
     /// <summary>
-    /// <c>true</c> if the extension is stopped or failed, it has no problem, and no other build of it runs.
+    /// <c>true</c> if the extension is stopped or failed, it has no problem, and no other extension with the same ID is active.
     /// </summary>
     public bool CanStart(LoadedExtension extension)
     {
         return extension.State is ExtensionState.Stopped or ExtensionState.Failed &&
             extension.Problem is null &&
-            !IsAnotherBuildActive(extension);
+            !HasActiveExtensionWithSameId(extension);
     }
 
     /// <summary>
     /// <c>true</c> if another extension with the same ID runs, starts, or stops.
     /// </summary>
-    public bool IsAnotherBuildActive(LoadedExtension extension)
+    public bool HasActiveExtensionWithSameId(LoadedExtension extension)
     {
         return _extensions.Any(p => p != extension && p.Id == extension.Id && p.IsActive);
     }
@@ -309,7 +309,7 @@ sealed class ExtensionLoader(
         {
             throw new InvalidOperationException(extension.Problem is not null
                 ? $"Cannot start {extension.Name}: {extension.Problem}"
-                : $"Cannot start {extension.Name}. It already runs, or another build of it runs.");
+                : $"Cannot start {extension.Name}. It already runs, or another extension with the same ID is active.");
         }
 
         if (!starting.Add(extension))

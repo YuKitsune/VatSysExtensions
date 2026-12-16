@@ -169,7 +169,7 @@ public sealed class ExtensionLoaderTests : IDisposable
 
         _loader.CanStart(old).ShouldBeTrue();
         _loader.CanStart(latest).ShouldBeTrue();
-        _loader.IsAnotherBuildActive(old).ShouldBeFalse();
+        _loader.HasActiveExtensionWithSameId(old).ShouldBeFalse();
     }
 
     [Fact]

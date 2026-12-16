@@ -74,13 +74,14 @@ public sealed class ExtensionRunner : IVatSysEvents, ICustomItemRegistry
 
         var extension = (IExtension)Activator.CreateInstance(_extensionType);
 
+        var context = new ExtensionContext(_id, _assemblyPath);
         var services = new ServiceCollection()
             .AddLogging(logging => logging.AddProvider(new HostLoggerProvider(_log)))
-            .AddSingleton(new ExtensionContext(_id, _assemblyPath))
+            .AddSingleton(context)
             .AddSingleton<IVatSysEvents>(this)
             .AddSingleton<ICustomItemRegistry>(this);
 
-        extension.ConfigureExtension(services);
+        extension.ConfigureExtension(services, context);
 
         // Keep the extension before the start, so that a stop after a failed start can undo the part that was done
         _extension = extension;

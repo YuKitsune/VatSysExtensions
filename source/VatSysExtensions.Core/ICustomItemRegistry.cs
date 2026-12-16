@@ -5,20 +5,18 @@ namespace VatSysExtensions.Core;
 /// plugin build, asks the providers for the items.
 /// </summary>
 /// <remarks>
-/// Register the providers in <c>StartAsync</c>, and dispose the registrations in <c>StopAsync</c>. When the extension
-/// stops, the providers that are still registered are also removed.
+/// Register the providers in <c>StartAsync</c>. A provider stays registered until the extension stops. When the
+/// extension starts to stop, the extension host removes all the providers before it calls <c>StopAsync</c>.
 /// </remarks>
 public interface ICustomItemRegistry
 {
     /// <summary>
     /// Registers a label item provider.
     /// </summary>
-    /// <returns>Removes the provider when you dispose it.</returns>
     void Register(ILabelItemProvider provider);
 
     /// <summary>
     /// Registers a strip item provider.
     /// </summary>
-    /// <returns>Removes the provider when you dispose it.</returns>
     void Register(IStripItemProvider provider);
 }

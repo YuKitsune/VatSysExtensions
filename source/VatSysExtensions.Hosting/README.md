@@ -43,7 +43,7 @@ Implement `IExtension`. The class must have a public constructor that has no par
 ```csharp
 public class MyExtension : IExtension
 {
-    public void ConfigureExtension(IServiceCollection services)
+    public void ConfigureExtension(IServiceCollection services, ExtensionContext context)
     {
         // Add the services of the extension
     }
@@ -57,7 +57,7 @@ public class MyExtension : IExtension
 Each start uses a new instance of the class and a new service collection. The service collection already contains:
 
 - The logging services. The logs show in the Extension Manager.
-- `ExtensionContext`, which gives the extension ID and the path of the extension assembly.
+- `ExtensionContext`, which gives the extension ID and the path of the extension assembly. `ConfigureExtension` also gets it as a parameter, for the services that need it before the service provider is available.
 - `IVatSysEvents` and `ICustomItemRegistry`, which give the vatSys updates (`OnFDRUpdate` and `OnRadarTrackUpdate`) and the custom label items and strip items. See [VatSysExtensions.Core](../VatSysExtensions.Core#vatsys-updates-and-custom-items).
 
 The extension host calls `ConfigureExtension`, then `StartAsync`, and then `StopAsync`. After the stop, it disposes the service provider. It calls all the methods on the UI thread.

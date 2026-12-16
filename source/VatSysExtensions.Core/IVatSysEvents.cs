@@ -8,21 +8,19 @@ namespace VatSysExtensions.Core;
 /// gives the updates to the callbacks.
 /// </summary>
 /// <remarks>
-/// Subscribe in <c>StartAsync</c>, and dispose the subscriptions in <c>StopAsync</c>. When the extension stops, the
-/// callbacks that are still subscribed are also removed. vatSys calls the callbacks on its own threads, not
-/// on the UI thread.
+/// Subscribe in <c>StartAsync</c>. A callback stays subscribed until the extension stops. When the extension starts to
+/// stop, the extension host removes all the callbacks before it calls <c>StopAsync</c>. vatSys calls the callbacks on
+/// its own threads, not on the UI thread, and can call a callback as soon as it is subscribed.
 /// </remarks>
 public interface IVatSysEvents
 {
     /// <summary>
     /// Calls <paramref name="callback"/> when a flight data record changes.
     /// </summary>
-    /// <returns>Removes the callback when you dispose it.</returns>
     void SubscribeToFdrUpdates(Action<FDP2.FDR> callback);
 
     /// <summary>
     /// Calls <paramref name="callback"/> when a radar track changes.
     /// </summary>
-    /// <returns>Removes the callback when you dispose it.</returns>
     void SubscribeToRadarTrackUpdates(Action<RDP.RadarTrack> callback);
 }

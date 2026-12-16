@@ -107,8 +107,8 @@ public partial class ExtensionItemViewModel : ObservableObject
         {
             ExtensionState.Stopped or ExtensionState.Failed when Extension.Problem is not null =>
                 $"This extension cannot start: {Extension.Problem}",
-            ExtensionState.Stopped or ExtensionState.Failed when _loader.IsAnotherBuildActive(Extension) =>
-                "Another build of this extension is enabled. Disable it first.",
+            ExtensionState.Stopped or ExtensionState.Failed when _loader.HasActiveExtensionWithSameId(Extension) =>
+                "Another extension with the same ID is enabled. Disable it first.",
             _ => null
         };
 
