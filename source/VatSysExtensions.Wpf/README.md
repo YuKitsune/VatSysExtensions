@@ -109,8 +109,9 @@ Most controls get the vatSys style automatically. Text, borders, and scroll view
 <RadioButton GroupName="LabelFont" Content="Small" />
 <RadioButton GroupName="LabelFont" Content="Large" />
 
-<!-- Sliders. The value shows above the thumb. -->
+<!-- Sliders. The value shows above the thumb. controls:SliderValue.IsVisible="False" hides it. -->
 <Slider Minimum="0" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Brightness}" />
+<Slider Minimum="60" Maximum="300" Value="{Binding LandingRate}" controls:SliderValue.IsVisible="False" />
 
 <!-- Combo boxes -->
 <ComboBox ItemsSource="{Binding Runways}" SelectedItem="{Binding SelectedRunway}" />

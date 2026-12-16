@@ -578,7 +578,8 @@
     <!--
         Slider. The same sizes as in vatSys: the bar is 16 pixels high, with a 2 pixel sunken bevel. The thumb is
         32 x 12, and it fills the inside of the bar. The value of the slider is above the thumb, and the bottom of the
-        value is at the top of the thumb. The value moves with the thumb.
+        value is at the top of the thumb. The value moves with the thumb. To hide the value, set
+        controls:SliderValue.IsVisible to False on the slider.
     -->
     <Style TargetType="{x:Type Slider}" BasedOn="{StaticResource ControlBaseStyle}">
         <Setter Property="SnapsToDevicePixels" Value="true"/>
@@ -638,6 +639,7 @@
                                                     TextAlignment="Center"
                                                     IsHitTestVisible="False"
                                                     Style="{StaticResource TextBaseStyle}"
+                                                    Visibility="{Binding (controls:SliderValue.IsVisible), RelativeSource={RelativeSource AncestorType={x:Type Slider}}, Converter={StaticResource BoolToVisibilityConverter}}"
                                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Slider}}}"
                                                     Text="{Binding Value, RelativeSource={RelativeSource AncestorType={x:Type Slider}}}" />
 
