@@ -7,7 +7,7 @@
              xmlns:local="clr-namespace:VatSysExtensions"
              mc:Ignorable="d" 
              d:DesignHeight="80"
-             Width="15"
+             Width="14"
              Loaded="UserControl_Loaded">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -18,10 +18,9 @@
     </UserControl.Resources>
     
     <!--
-        The width is the same as in the real system, where the scroll bar is approximately 1.75 characters wide. The
-        vatSys scroll bars are wider than this. The scroll bar is 15 pixels wide, and the inside of the bevel is 11
-        pixels wide. The arrows are 9 x 9, the same shape as in the real system. The track shows for 1 pixel around
-        each arrow and around the thumb.
+        The sizes are the same as in the real system. The vatSys scroll bars are wider than this. The scroll bar is 14
+        pixels wide, and the inside of the bevel is 10 pixels wide. The arrows are 10 x 10, and they fill the width of
+        the track. The track shows for 1 pixel above and below each arrow, and for 1 pixel around the thumb.
     -->
     <Border
         Style="{StaticResource SunkenBorderStyle}"
@@ -37,8 +36,8 @@
             <controls:Arrow
                 Grid.Row="0"
                 x:Name="PART_ScrollUpButton"
-                Width="9"
-                Height="9"
+                Width="10"
+                Height="10"
                 Margin="0,1,0,0"
                 Direction="Up"
                 Foreground="{local:VatSysColour WindowBackground}"
@@ -63,8 +62,8 @@
             <controls:Arrow
                 Grid.Row="2"
                 x:Name="PART_ScrollDownButton"
-                Width="9"
-                Height="9"
+                Width="10"
+                Height="10"
                 Margin="0,0,0,1"
                 Background="Transparent"
                 Direction="Down"

@@ -16,8 +16,22 @@ public enum Direction
 /// An arrow control with 3D beveled edges. The arrow fills the control.
 /// </summary>
 /// <remarks>
-/// The arrow is drawn one pixel at a time, the same as vatSys draws its arrows with no anti-aliasing. Thus, the
-/// points reach the edges of the control, and the bevel has the same width on all the edges.
+/// The arrow is drawn one pixel at a time, with no anti-aliasing. Thus, the points reach the edges of the control.
+/// The light comes from the top left. Thus, the side of the arrow that faces up or left is light, and the other side is
+/// dark. At 100% scale, the bevel is 2 pixels wide on all the edges. For example, a 10 x 10 up arrow is:
+/// <code>
+///     LD
+///     LD
+///    LLDD
+///    LLDD
+///   LL..DD
+///   LL..DD
+///  LL....DD
+///  LL....DD
+/// LLDDDDDDDD
+/// LLDDDDDDDD
+/// </code>
+/// L is light, D is dark, and . is the <see cref="Control.Foreground"/>.
 /// </remarks>
 public class Arrow : Control
 {
@@ -34,34 +48,12 @@ public class Arrow : Control
                 FrameworkPropertyMetadataOptions.AffectsRender));
 
     /// <summary>
-    /// Identifies the <see cref="BevelWidth"/> dependency property.
-    /// </summary>
-    public static readonly DependencyProperty BevelWidthProperty =
-        DependencyProperty.Register(
-            nameof(BevelWidth),
-            typeof(double),
-            typeof(Arrow),
-            new FrameworkPropertyMetadata(
-                Bevel.LineWidth,
-                FrameworkPropertyMetadataOptions.AffectsRender));
-
-    /// <summary>
     /// The direction that the arrow points to. The default is <see cref="Controls.Direction.Up"/>.
     /// </summary>
     public Direction Direction
     {
         get => (Direction) GetValue(DirectionProperty);
         set => SetValue(DirectionProperty, value);
-    }
-
-    /// <summary>
-    /// The width of the bevel, at a right angle to each edge. Use a smaller value for a small arrow, so that the
-    /// center of the arrow shows.
-    /// </summary>
-    public double BevelWidth
-    {
-        get => (double) GetValue(BevelWidthProperty);
-        set => SetValue(BevelWidthProperty, value);
     }
 
     /// <summary>
@@ -86,88 +78,91 @@ public class Arrow : Control
         var pixelSize = new Size(1 / dpi.DpiScaleX, 1 / dpi.DpiScaleY);
         var width = (int) Math.Round(ActualWidth * dpi.DpiScaleX);
         var height = (int) Math.Round(ActualHeight * dpi.DpiScaleY);
-        var bevelWidth = BevelWidth * dpi.DpiScaleX;
 
         if (width <= 0 || height <= 0)
             return;
 
+        // The bevel is 2 pixels wide at 100% scale
+        var bevel = Math.Max(1, (int) Math.Round(2 * dpi.DpiScaleX));
+
         var foreground = Foreground ?? Brushes.Black;
-        var (corners, edgeBrushes) = GetTriangle(width, height, Direction);
-
-        foreach (var pixel in GetPixels(width, height, Direction))
+        foreach (var pixel in GetPixels(width, height, Direction, bevel))
         {
-            var rect = new Rect(new Point(pixel.X * pixelSize.Width, pixel.Y * pixelSize.Height), pixelSize);
-            dc.DrawRectangle(foreground, null, rect);
+            var brush = pixel.Shade switch
+            {
+                Shade.Light => Bevel.LightBrush,
+                Shade.Dark => Bevel.DarkBrush,
+                _ => foreground
+            };
 
-            // The pixel is in the bevel of the nearest edge, if it is nearer to that edge than the bevel width
-            var center = new Point(pixel.X + 0.5, pixel.Y + 0.5);
-            var edge = Enumerable.Range(0, 3)
-                .OrderBy(i => GetDistance(center, corners[i], corners[(i + 1) % 3]))
-                .First();
-            if (GetDistance(center, corners[edge], corners[(edge + 1) % 3]) < bevelWidth)
-                dc.DrawRectangle(edgeBrushes[edge], null, rect);
+            var rect = new Rect(new Point(pixel.X * pixelSize.Width, pixel.Y * pixelSize.Height), pixelSize);
+            dc.DrawRectangle(brush, null, rect);
         }
     }
 
-    // Gives the corners of the triangle, in pixels. Edge i goes from corner i to the next corner. The light comes from
-    // the top left, thus the edges that face up or left are light, and the other edges are dark. The base of an up
-    // arrow is also light, the same as in vatSys.
-    static (Point[] Corners, Brush[] EdgeBrushes) GetTriangle(int width, int height, Direction direction)
+    enum Shade
     {
-        return direction switch
-        {
-            Direction.Up => (
-                [new Point(width / 2.0, 0), new Point(width, height), new Point(0, height)],
-                [Bevel.DarkBrush, Bevel.LightBrush, Bevel.LightBrush]),
-            Direction.Down => (
-                new[] { new Point(0, 0), new Point(width, 0), new Point(width / 2.0, height) },
-                new[] { Bevel.LightBrush, Bevel.DarkBrush, Bevel.LightBrush }),
-            Direction.Left => (
-                [new Point(0, height / 2.0), new Point(width, 0), new Point(width, height)],
-                [Bevel.LightBrush, Bevel.DarkBrush, Bevel.DarkBrush]),
-            Direction.Right => (
-                [new Point(0, 0), new Point(width, height / 2.0), new Point(0, height)],
-                [Bevel.LightBrush, Bevel.DarkBrush, Bevel.LightBrush]),
-            _ => throw new NotSupportedException()
-        };
+        Fill, Light, Dark
     }
 
-    // Gives the pixels of the arrow. Each row (across the arrow) is centered, and gets wider from the point to the
-    // base. The row at the point is 1 pixel (or 2 pixels if the base has an even number of pixels), and the row at the
-    // base fills the control. Thus, the arrow reaches all the edges of the control.
-    static IEnumerable<(int X, int Y)> GetPixels(int width, int height, Direction direction)
+    // Gives the pixels of the arrow, and the shade of each pixel.
+    //
+    // Each row (across the arrow) is centered, and gets wider from the point to the base. The width increases by 2
+    // pixels at regular steps. The row at the point is 1 pixel (or 2 pixels if the base has an even number of pixels),
+    // and the row at the base fills the control. Thus, the arrow reaches all the edges of the control.
+    //
+    // Each row goes from the side that faces up or left (the light side) to the other side (the dark side). The first
+    // pixels of the row are light, and the last pixels of the row are dark. The rows at the base are the bevel of the
+    // base. The base of an up arrow or a left arrow is dark, and the base of a down arrow or a right arrow is light.
+    static IEnumerable<(int X, int Y, Shade Shade)> GetPixels(int width, int height, Direction direction, int bevel)
     {
         var isVertical = direction is Direction.Up or Direction.Down;
         var baseLength = isVertical ? width : height;
         var length = isVertical ? height : width;
         var parity = baseLength % 2;
+        var baseShade = direction is Direction.Up or Direction.Left ? Shade.Dark : Shade.Light;
 
         for (var row = 0; row < length; row++)
         {
-            // The width of the row, with the same parity as the base, so that the row is centered
-            var rowWidth = (int) Math.Round(((double) baseLength * (row + 1) / length - parity) / 2) * 2 + parity;
+            // The width of the row, with the same parity as the base, so that the row is centered. Round half values
+            // away from zero, so that the width increases at regular steps. The default rounding (to the nearest even
+            // number) makes some steps larger than others, and the arrow bulges.
+            var halfWidth = Math.Round(((double) baseLength * (row + 1) / length - parity) / 2, MidpointRounding.AwayFromZero);
+            var rowWidth = (int) halfWidth * 2 + parity;
             rowWidth = Math.Max(rowWidth, parity == 1 ? 1 : 2);
             rowWidth = Math.Min(rowWidth, baseLength);
 
+            // The number of light pixels and dark pixels at the ends of the row. In a narrow row, the light side and
+            // the dark side share the row, and the dark side gets the center pixel.
+            var isBase = row >= length - bevel;
+            var lightCount = Math.Min(bevel, rowWidth / 2);
+            var darkCount = Math.Min(bevel, rowWidth - lightCount);
+
             var start = (baseLength - rowWidth) / 2;
-            for (var across = start; across < start + rowWidth; across++)
+            for (var across = 0; across < rowWidth; across++)
             {
-                yield return direction switch
+                Shade shade;
+                if (across < lightCount)
+                    shade = Shade.Light;
+                else if (across >= rowWidth - darkCount)
+                    shade = Shade.Dark;
+                else if (isBase)
+                    shade = baseShade;
+                else
+                    shade = Shade.Fill;
+
+                var position = start + across;
+                var (x, y) = direction switch
                 {
-                    Direction.Up => (across, row),
-                    Direction.Down => (across, height - 1 - row),
-                    Direction.Left => (row, across),
-                    Direction.Right => (width - 1 - row, across),
+                    Direction.Up => (position, row),
+                    Direction.Down => (position, height - 1 - row),
+                    Direction.Left => (row, position),
+                    Direction.Right => (width - 1 - row, position),
                     _ => throw new NotSupportedException()
                 };
+
+                yield return (x, y, shade);
             }
         }
-    }
-
-    // Gives the distance from the point to the line through the edge
-    static double GetDistance(Point point, Point edgeStart, Point edgeEnd)
-    {
-        var edge = edgeEnd - edgeStart;
-        return Math.Abs(Vector.CrossProduct(edge, point - edgeStart)) / edge.Length;
     }
 }
