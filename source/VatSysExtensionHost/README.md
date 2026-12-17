@@ -7,6 +7,8 @@ A vatSys plugin for loading and managing extensions.
 > See [VatSysExtensions.Hosting](../VatSysExtensions.Hosting/README.md).
 > It shows how to write an extension that the Extension Host can load, and how to ship it as a plugin too.
 
+<img src="./screenshot.png" align="center" />
+
 ## Install the extension host
 
 Make sure that you have [vatSys](https://virtualairtrafficsystem.com/) version 1.4.20 or later, and .NET Framework 4.7.2 or later.
