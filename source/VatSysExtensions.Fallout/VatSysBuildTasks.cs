@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Runtime.Versioning;
+using Fallout.Common;
 using Fallout.Common.IO;
+using Microsoft.Win32;
 using Serilog;
 
 namespace VatSysExtensions.Fallout;
@@ -14,24 +16,37 @@ public static class VatSysBuildTasks
     const string SetupUrl = "https://vatsys.sawbe.com/downloads/vatSysSetup.zip";
 
     /// <summary>
-    /// Finds the vatSys files that this task extracted before. If they are not there, the task downloads the vatSys
-    /// installer, and extracts the vatSys files from it. It does not install vatSys. A build can then reference
-    /// <c>vatSys.exe</c> on a computer that does not have vatSys (for example, a build server).
+    /// Finds <c>vatSys.exe</c>, so that a build can reference it. The task uses the first of these:
+    /// <list type="number">
+    /// <item>The vatSys that is installed. The vatSys installer writes its directory to the registry.</item>
+    /// <item>The vatSys files that this task extracted before, in <c>vatsys-setup</c> in the temporary directory of the
+    /// build (<c>.fallout\temp</c>).</item>
+    /// <item>The vatSys installer. The task downloads it, and extracts the vatSys files from it to that directory. It does
+    /// not install vatSys. So a computer that does not have vatSys can build (for example, a build server).</item>
+    /// </list>
     /// </summary>
     /// <remarks>
-    /// To get a new version of vatSys, delete <paramref name="setupDirectory"/>.
+    /// To download a new version of vatSys, delete <c>.fallout\temp\vatsys-setup</c>.
     /// </remarks>
-    /// <param name="setupDirectory">
-    /// The directory to extract vatSys to. If it does not contain <c>bin\vatSys.exe</c>, the task deletes the files in it,
-    /// and then extracts vatSys.
-    /// </param>
-    /// <returns>The path of <c>vatSys.exe</c>: <c>{setupDirectory}\bin\vatSys.exe</c>.</returns>
+    /// <returns>The path of <c>vatSys.exe</c>.</returns>
     /// <exception cref="InvalidOperationException">
     /// msiexec cannot extract the installer, or the installer does not contain <c>vatSys.exe</c>.
     /// </exception>
     [SupportedOSPlatform("windows")]
-    public static async Task<AbsolutePath> FindOrDownloadVatSys(AbsolutePath setupDirectory)
+    public static async Task<AbsolutePath> FindOrDownloadVatSys()
     {
+        var installedPath = Registry.GetValue(ExtensionBuildTasks.VatSysRegistryKey, "Path", null) as string;
+        if (!string.IsNullOrEmpty(installedPath))
+        {
+            var installedExePath = (AbsolutePath)installedPath / "bin" / "vatSys.exe";
+            if (installedExePath.FileExists())
+            {
+                Log.Information("Using the vatSys.exe that is installed: {Path}", installedExePath);
+                return installedExePath;
+            }
+        }
+
+        var setupDirectory = FalloutBuild.TemporaryDirectory / "vatsys-setup";
         var vatSysExePath = setupDirectory / "bin" / "vatSys.exe";
         if (vatSysExePath.FileExists())
         {

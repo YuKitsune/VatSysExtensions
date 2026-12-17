@@ -27,7 +27,7 @@
         "CheckVersion",
         "Compile",
         "CompilePlugin",
-        "DownloadVatSys",
+        "FindVatSys",
         "Install",
         "Pack",
         "PackagePlugin",

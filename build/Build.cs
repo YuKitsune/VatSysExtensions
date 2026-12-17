@@ -102,23 +102,24 @@ class Build : FalloutBuild
     AbsolutePath PluginArtifactsDirectory => TemporaryDirectory / "plugin-artifacts";
 
     // vatSys paths
-    [Parameter("Path to vatSys.exe. If empty, the build downloads vatSys.")]
+    [Parameter("Path to vatSys.exe. If empty, the build uses the vatSys that is installed, or downloads vatSys.")]
     AbsolutePath VatSysPath { get; }
-    AbsolutePath VatSysSetupDirectory => TemporaryDirectory / "vatsys-setup";
-    AbsolutePath VatSysExePath => VatSysPath ?? VatSysSetupDirectory / "bin" / "vatSys.exe";
+
+    // The vatSys.exe that the projects reference. FindVatSys sets it.
+    AbsolutePath VatSysExePath;
 
     public Target CheckVersion => _ => _
         .Description("Prints the semantic version that will be assigned to the binaries.")
         .Unlisted()
         .Executes(() => Log.Information("Version: {Version}", GetSemanticVersion()));
 
-    Target DownloadVatSys => _ => _
-        .OnlyWhenStatic(() => VatSysPath == null)
-        .Executes(() => VatSysBuildTasks.FindOrDownloadVatSys(VatSysSetupDirectory));
+    Target FindVatSys => _ => _
+        .Unlisted()
+        .Executes(async () => VatSysExePath = VatSysPath ?? await VatSysBuildTasks.FindOrDownloadVatSys());
 
     Target Compile => _ => _
         .Description("Compiles the libraries")
-        .DependsOn(DownloadVatSys)
+        .DependsOn(FindVatSys)
         .Executes(() =>
         {
             Log.Information(
@@ -138,7 +139,7 @@ class Build : FalloutBuild
 
     Target Test => _ => _
         .Description("Runs the tests")
-        .DependsOn(DownloadVatSys)
+        .DependsOn(FindVatSys)
         .Executes(() =>
         {
             foreach (var project in TestProjects)
@@ -152,7 +153,7 @@ class Build : FalloutBuild
 
     Target Pack => _ => _
         .Description("Creates the NuGet packages.")
-        .DependsOn(DownloadVatSys, Test)
+        .DependsOn(FindVatSys, Test)
         .Requires(() => Configuration == Configuration.Release)
         .Executes(() =>
         {
@@ -173,7 +174,7 @@ class Build : FalloutBuild
 
     Target CompilePlugin => _ => _
         .Description("Compiles the plugins")
-        .DependsOn(DownloadVatSys)
+        .DependsOn(FindVatSys)
         .Executes(() =>
         {
             foreach (var build in PluginBuilds)
@@ -262,6 +263,7 @@ class Build : FalloutBuild
                     ExtensionBuildTasks.Pack(
                         GetPluginBuildOutputDirectory(build.Name),
                         PluginArtifactsDirectory,
+                        build.Name,
                         GetSemanticVersion());
                     continue;
                 }
@@ -273,6 +275,9 @@ class Build : FalloutBuild
                 var files = GetPluginBuildOutputDirectory(build.Name).GetFiles().Where(f => f.Extension != ".pdb");
                 foreach (var file in files)
                     file.CopyToDirectory(packageDirectory, ExistsPolicy.MergeAndOverwrite);
+
+                // Windows blocks the files that the users download. The script unblocks the DLL files of the plugin.
+                (RootDirectory / "unblock-dlls.bat").CopyToDirectory(packageDirectory, ExistsPolicy.FileOverwrite);
 
                 Log.Information("Packaging {OutputDirectory} to {ZipPath}", packageDirectory, zipPath);
                 packageDirectory.ZipTo(zipPath);

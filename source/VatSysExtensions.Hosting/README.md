@@ -113,6 +113,8 @@ Put the dependencies of the extension in the same directory as the extension ass
 
 The [`VatSysExtensions.Fallout`](../VatSysExtensions.Fallout) package has build tasks that make the `.vsext` package, and install the extension to a profile.
 
+Name the package `{Name}Extension.{Version}.vsext` (for example, `MaestroExtension.1.2.0.vsext`). If you also ship the extension as a plugin, name the plugin zip `{Name}Plugin.{Version}.zip` (for example, `MaestroPlugin.1.2.0.zip`). Then users can see which file is the extension and which is the plugin.
+
 ## Ship an extension as a plugin
 
 Some users do not use the vatSys Extension Host. To give them a normal vatSys plugin from the same code, inherit from `ExtensionToPluginAdapter<TExtension>`, and export the class for vatSys:

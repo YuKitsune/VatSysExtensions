@@ -16,7 +16,7 @@ namespace VatSysExtensions.Fallout;
 /// </summary>
 public static class ExtensionBuildTasks
 {
-    const string VatSysRegistryKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys";
+    internal const string VatSysRegistryKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Sawbe\vatSys";
 
     public const string ManifestFileName = "extension.json";
     public const string PackageExtension = ".vsext";
@@ -28,12 +28,23 @@ public static class ExtensionBuildTasks
     /// </summary>
     /// <param name="extensionDirectory">The directory that contains <c>extension.json</c> and the extension files.</param>
     /// <param name="packageDirectory">The directory to put the package in.</param>
+    /// <param name="extensionName">
+    /// The name of the package file, without spaces. We recommend <c>{Name}Extension</c> (for example,
+    /// <c>MaestroExtension</c>).
+    /// </param>
     /// <param name="version">
     /// The version of the extension. It must be a SemVer 2.0 version (for example, <c>1.2.3</c> or <c>1.2.3-beta.1</c>).
     /// </param>
-    /// <returns>The path of the package: <c>{id}-{version}.vsext</c>.</returns>
-    public static AbsolutePath Pack(AbsolutePath extensionDirectory, AbsolutePath packageDirectory, string version)
+    /// <returns>The path of the package: <c>{extensionName}.{version}.vsext</c>.</returns>
+    public static AbsolutePath Pack(
+        AbsolutePath extensionDirectory,
+        AbsolutePath packageDirectory,
+        string extensionName,
+        string version)
     {
+        if (string.IsNullOrWhiteSpace(extensionName))
+            throw new ArgumentException("The extension name cannot be empty", nameof(extensionName));
+
         if (string.IsNullOrWhiteSpace(version))
             throw new ArgumentException("The version cannot be empty", nameof(version));
 
@@ -43,13 +54,10 @@ public static class ExtensionBuildTasks
 
         var manifest = JsonNode.Parse(File.ReadAllText(manifestPath)) as JsonObject
             ?? throw new InvalidDataException($"{manifestPath} must contain a JSON object");
-        var id = manifest["id"]?.GetValueKind() == JsonValueKind.String ? manifest["id"]!.GetValue<string>() : null;
-        if (string.IsNullOrWhiteSpace(id))
-            throw new InvalidDataException($"{manifestPath} must have an id");
 
         manifest["version"] = version;
 
-        var packagePath = packageDirectory / $"{id}-{version}{PackageExtension}";
+        var packagePath = packageDirectory / $"{extensionName}.{version}{PackageExtension}";
         packageDirectory.CreateDirectory();
         if (packagePath.FileExists())
             packagePath.DeleteFile();
