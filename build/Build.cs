@@ -304,8 +304,8 @@ class Build : FalloutBuild
         });
 
     Target Release => _ => _
-        .Description("Creates a GitHub release with the NuGet packages and the plugins attached.")
-        .DependsOn(Pack, PackagePlugin)
+        .Description("Creates a GitHub release with the plugins and the extensions attached.")
+        .DependsOn(PackagePlugin)
         .Requires(() => GitHubToken)
         .Requires(() => GitRepository)
         .Requires(() => Configuration == Configuration.Release)
@@ -335,20 +335,6 @@ class Build : FalloutBuild
 
             var release = await githubClient.Repository.Release.Create(repositoryOwner, repositoryName, newRelease);
             Log.Information("Release created: {ReleaseUrl}", release.HtmlUrl);
-
-            foreach (var packagePath in PackageOutputDirectory.GlobFiles("*.nupkg"))
-            {
-                using var packageStream = File.OpenRead(packagePath);
-                var assetUpload = new ReleaseAssetUpload
-                {
-                    FileName = packagePath.Name,
-                    ContentType = "application/octet-stream",
-                    RawData = packageStream
-                };
-
-                var asset = await githubClient.Repository.Release.UploadAsset(release, assetUpload);
-                Log.Information("Package asset uploaded: {AssetUrl}", asset.BrowserDownloadUrl);
-            }
 
             // The .vsext packages are zip files too
             foreach (var artifactPath in PluginArtifactsDirectory.GetFiles())
