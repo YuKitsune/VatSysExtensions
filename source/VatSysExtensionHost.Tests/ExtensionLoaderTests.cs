@@ -27,7 +27,7 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public void Load_AddsTheExtension()
     {
-        var extension = _loader.Load(WriteManifest("a"));
+        var extension = _loader.Load(WritePackage("a"));
 
         _loader.Extensions.ShouldBe(new[] { extension });
         extension.Id.ShouldBe("a");
@@ -42,7 +42,7 @@ public sealed class ExtensionLoaderTests : IDisposable
         var changed = 0;
         _loader.Changed += (_, _) => changed++;
 
-        _loader.Load(WriteManifest("a"));
+        _loader.Load(WritePackage("a"));
 
         changed.ShouldBeGreaterThan(0);
     }
@@ -50,7 +50,17 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public void Load_ManifestIsNotValid_ThrowsAndDoesNotAddTheExtension()
     {
-        var path = _directory.WriteFile("a/extension.json", "not json");
+        var path = CreatePackage(_directory.Path, (ExtensionManifest.FileName, "not json"));
+
+        Should.Throw<InvalidDataException>(() => _loader.Load(path));
+
+        _loader.Extensions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Load_FileIsNotAPackage_ThrowsAndDoesNotAddTheExtension()
+    {
+        var path = _directory.WriteFile(Path.Combine("a", ExtensionManifest.FileName), ManifestJson("a"));
 
         Should.Throw<InvalidDataException>(() => _loader.Load(path));
 
@@ -60,7 +70,7 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public void Load_ExtensionWithAMissingDependency_HasAProblemAndCannotStart()
     {
-        var extension = _loader.Load(WriteManifest("a", dependencies: ("b", "[1.0.0, )")));
+        var extension = _loader.Load(WritePackage("a", dependencies: ("b", "[1.0.0, )")));
 
         extension.Problem.ShouldNotBeNull().ShouldContain("It needs b");
         _loader.CanStart(extension).ShouldBeFalse();
@@ -71,7 +81,7 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public async Task Start_ExtensionWithAProblem_ThrowsWithTheProblem()
     {
-        var extension = _loader.Load(WriteManifest("a", dependencies: ("b", "[1.0.0, )")));
+        var extension = _loader.Load(WritePackage("a", dependencies: ("b", "[1.0.0, )")));
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() => _loader.Start(extension));
 
@@ -82,9 +92,9 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public void Load_TheMissingDependency_RemovesTheProblem()
     {
-        var extension = _loader.Load(WriteManifest("a", dependencies: ("b", "[1.0.0, )")));
+        var extension = _loader.Load(WritePackage("a", dependencies: ("b", "[1.0.0, )")));
 
-        _loader.Load(WriteManifest("b"));
+        _loader.Load(WritePackage("b"));
 
         extension.Problem.ShouldBeNull();
         _loader.CanStart(extension).ShouldBeTrue();
@@ -93,9 +103,9 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public void Load_AnotherExtension_DoesNotShowTheSameProblemAgain()
     {
-        _loader.Load(WriteManifest("a", dependencies: ("b", "[1.0.0, )")));
+        _loader.Load(WritePackage("a", dependencies: ("b", "[1.0.0, )")));
 
-        _loader.Load(WriteManifest("c"));
+        _loader.Load(WritePackage("c"));
 
         _errorWindow.Received(1).Show(Arg.Any<string>());
     }
@@ -103,8 +113,8 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public async Task Unload_RemovesTheExtension()
     {
-        var a = _loader.Load(WriteManifest("a"));
-        var b = _loader.Load(WriteManifest("b"));
+        var a = _loader.Load(WritePackage("a"));
+        var b = _loader.Load(WritePackage("b"));
 
         await _loader.Unload(a);
 
@@ -114,8 +124,8 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public async Task Unload_ADependency_GivesTheDependentAProblem()
     {
-        var a = _loader.Load(WriteManifest("a", dependencies: ("b", "[1.0.0, )")));
-        var b = _loader.Load(WriteManifest("b"));
+        var a = _loader.Load(WritePackage("a", dependencies: ("b", "[1.0.0, )")));
+        var b = _loader.Load(WritePackage("b"));
 
         await _loader.Unload(b);
 
@@ -126,10 +136,10 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public async Task Reload_ReplacesTheExtensionWithTheNewBuild()
     {
-        var path = WriteManifest("a", "1.0.0");
-        var other = _loader.Load(WriteManifest("other"));
+        var path = WritePackage("a", "1.0.0");
+        var other = _loader.Load(WritePackage("other"));
         var old = _loader.Load(path);
-        File.WriteAllText(path, ManifestJson("a", "1.1.0"));
+        TestExtensions.WritePackage(path, (ExtensionManifest.FileName, ManifestJson("a", "1.1.0")));
 
         var reloaded = await _loader.Reload(old);
 
@@ -140,9 +150,9 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public async Task Reload_NewBuildHasADifferentId_ThrowsAndKeepsTheOldBuild()
     {
-        var path = WriteManifest("a");
+        var path = WritePackage("a");
         var old = _loader.Load(path);
-        File.WriteAllText(path, ManifestJson("b"));
+        TestExtensions.WritePackage(path, (ExtensionManifest.FileName, ManifestJson("b")));
 
         await Should.ThrowAsync<InvalidOperationException>(() => _loader.Reload(old));
 
@@ -152,9 +162,9 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public async Task Reload_NewBuildHasAMissingDependency_HasAProblem()
     {
-        var path = WriteManifest("a");
+        var path = WritePackage("a");
         var old = _loader.Load(path);
-        File.WriteAllText(path, ManifestJson("a", "1.1.0", ("b", "[1.0.0, )")));
+        TestExtensions.WritePackage(path, (ExtensionManifest.FileName, ManifestJson("a", "1.1.0", ("b", "[1.0.0, )"))));
 
         var reloaded = await _loader.Reload(old);
 
@@ -164,8 +174,8 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public void Load_TwoVersions_BothCanStart()
     {
-        var old = _loader.Load(WriteManifest("a", "1.0.0"));
-        var latest = _loader.Load(WriteManifest("a", "2.0.0"));
+        var old = _loader.Load(WritePackage("a", "1.0.0"));
+        var latest = _loader.Load(WritePackage("a", "2.0.0"));
 
         _loader.CanStart(old).ShouldBeTrue();
         _loader.CanStart(latest).ShouldBeTrue();
@@ -175,17 +185,15 @@ public sealed class ExtensionLoaderTests : IDisposable
     [Fact]
     public void GetRunningDependents_NoExtensionRuns_ReturnsNothing()
     {
-        var b = _loader.Load(WriteManifest("b"));
-        _loader.Load(WriteManifest("a", dependencies: ("b", "[1.0.0, )")));
+        var b = _loader.Load(WritePackage("b"));
+        _loader.Load(WritePackage("a", dependencies: ("b", "[1.0.0, )")));
 
         _loader.GetRunningDependents(b).ShouldBeEmpty();
     }
 
-    // Writes the manifest to a new directory, and returns its path
-    string WriteManifest(string id, string version = "1.0.0", params (string Id, string Range)[] dependencies)
+    // Makes a package that contains the manifest, and returns its path
+    string WritePackage(string id, string version = "1.0.0", params (string Id, string Range)[] dependencies)
     {
-        return _directory.WriteFile(
-            Path.Combine($"{id}-{version}-{Guid.NewGuid():N}", ExtensionManifest.FileName),
-            ManifestJson(id, version, dependencies));
+        return CreatePackage(_directory.Path, (ExtensionManifest.FileName, ManifestJson(id, version, dependencies)));
     }
 }

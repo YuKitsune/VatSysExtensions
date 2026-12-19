@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using System.Text.Json;
 using NuGet.Versioning;
 
@@ -51,6 +52,35 @@ static class TestExtensions
             entryAssembly = $"{id}.dll",
             dependencies = dependencies.ToDictionary(d => d.Id, d => d.Range)
         });
+    }
+
+    /// <summary>
+    /// Makes a <c>.vsext</c> file with a new name in the directory.
+    /// </summary>
+    /// <param name="directory">The directory of the package.</param>
+    /// <param name="files">The path in the package and the contents of each file.</param>
+    /// <returns>The path of the package.</returns>
+    public static string CreatePackage(string directory, params (string Path, string Contents)[] files)
+    {
+        var packagePath = Path.Combine(directory, $"{Guid.NewGuid():N}{ExtensionPackageCache.PackageExtension}");
+        WritePackage(packagePath, files);
+        return packagePath;
+    }
+
+    /// <summary>
+    /// Writes a <c>.vsext</c> file. If the file exists, the new package replaces it.
+    /// </summary>
+    /// <param name="packagePath">The path of the package.</param>
+    /// <param name="files">The path in the package and the contents of each file.</param>
+    public static void WritePackage(string packagePath, params (string Path, string Contents)[] files)
+    {
+        File.Delete(packagePath);
+        using var archive = ZipFile.Open(packagePath, ZipArchiveMode.Create);
+        foreach (var file in files)
+        {
+            using var writer = new StreamWriter(archive.CreateEntry(file.Path).Open());
+            writer.Write(file.Contents);
+        }
     }
 
     /// <summary>

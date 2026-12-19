@@ -34,7 +34,7 @@ flowchart LR
 
 Both are in the vatSys plugin directories, and both can use the other VatSysExtensions packages.
 
-To use extensions, install the extension host (see [its README](../VatSysExtensionHost)), and put each extension in a vatSys plugin directory: `<profile>\Plugins` or `<vatSys directory>\bin\Plugins`.
+To use extensions, install the extension host (see [its README](../VatSysExtensionHost)), and put the `.vsext` package of each extension in a vatSys plugin directory: `<profile>\Plugins` or `<vatSys directory>\bin\Plugins`.
 
 ## The extension class
 
@@ -107,7 +107,7 @@ When the project builds, the `VatSysExtensions.Hosting` package copies `extensio
 
 ## Packaging
 
-An extension is a directory that contains `extension.json` and the extension files, or a `.vsext` package. A `.vsext` package is a zip file of that directory, with `extension.json` at its root.
+An extension is a `.vsext` package: a zip file with `extension.json` at its root, and the extension files.
 
 Put the dependencies of the extension in the same directory as the extension assembly. The extension host loads them from that directory, and other extensions can use different versions of the same dependencies. You can also merge the dependencies into the extension assembly (for example, with ILRepack).
 

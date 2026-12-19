@@ -159,8 +159,8 @@ sealed class ExtensionLoader(
     /// <summary>
     /// Loads the extension, and finds the problems of all the extensions again. The extension does not start.
     /// </summary>
-    /// <param name="sourcePath">The path of a <c>.vsext</c> file, or of an <c>extension.json</c> file.</param>
-    /// <exception cref="InvalidDataException">The package or the manifest is not valid.</exception>
+    /// <param name="sourcePath">The path of a <c>.vsext</c> file.</param>
+    /// <exception cref="InvalidDataException">The file is not a <c>.vsext</c> file, or the package is not valid.</exception>
     public LoadedExtension Load(string sourcePath)
     {
         var extension = LoadExtension(sourcePath);
@@ -192,7 +192,7 @@ sealed class ExtensionLoader(
     /// </summary>
     /// <returns>The new build of the extension.</returns>
     /// <exception cref="InvalidOperationException">The extension starts or stops, or the new build has a different ID.</exception>
-    /// <exception cref="InvalidDataException">The package or the manifest of the new build is not valid.</exception>
+    /// <exception cref="InvalidDataException">The package of the new build is not valid.</exception>
     public async Task<LoadedExtension> Reload(LoadedExtension extension)
     {
         if (extension.State is ExtensionState.Starting or ExtensionState.Stopping)
@@ -238,10 +238,10 @@ sealed class ExtensionLoader(
     // Reads the extension, but does not add it to the list, and does not load its assembly
     LoadedExtension LoadExtension(string sourcePath)
     {
-        var manifestPath = string.Equals(Path.GetExtension(sourcePath), ExtensionPackageCache.PackageExtension, StringComparison.OrdinalIgnoreCase)
-            ? packageCache.Extract(sourcePath)
-            : sourcePath;
+        if (!string.Equals(Path.GetExtension(sourcePath), ExtensionPackageCache.PackageExtension, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"{sourcePath} is not a {ExtensionPackageCache.PackageExtension} package");
 
+        var manifestPath = packageCache.Extract(sourcePath);
         var extension = new LoadedExtension(ExtensionManifest.Read(manifestPath), sourcePath);
         extension.Log.Add(LogLevel.Information, LogCategory, $"Loaded {extension.Name} {extension.Version} from {sourcePath}");
         return extension;

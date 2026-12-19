@@ -47,15 +47,20 @@ class Build : FalloutBuild
         .DependsOn(Compile)
         .Executes(() => ExtensionBuildTasks.Pack(OutputDirectory, ArtifactsDirectory, "MyExtension", Version));
 
+    // Installs <plugins directory>\MyExtension.vsext. Each build replaces the same file, so Reload in the Extension
+    // Manager loads the new build.
     Target Install => _ => _
-        .DependsOn(Compile)
-        .Executes(() => ExtensionBuildTasks.Install(OutputDirectory, "My Extension", ProfileName));
+        .DependsOn(Package)
+        .Executes(() => ExtensionBuildTasks.Install(
+            ArtifactsDirectory / $"MyExtension.{Version}.vsext",
+            "MyExtension",
+            ProfileName));
 }
 ```
 
 Add an `extension.json` file to your extension project (see [The manifest](../VatSysExtensions.Hosting/README.md#the-manifest)).
 The `VatSysExtensions.Hosting` package copies it to the output directory when the project builds.
-`Pack` and `Install` read it from the output directory, and fail if it is not there.
+`Pack` reads it from the output directory, and fails if it is not there.
 
 The extension project must reference `vatSys.exe` with the `VatSysExePath` property:
 
@@ -72,8 +77,8 @@ The extension project must reference `vatSys.exe` with the `VatSysExePath` prope
 |---|---|
 | `VatSysBuildTasks.FindOrDownloadVatSys` | Returns the path of `vatSys.exe`: the vatSys that is installed (from the registry), or a vatSys that the task extracted before to `.fallout\temp\vatsys-setup`. If neither is there, the task downloads the vatSys installer, and extracts the vatSys files to that directory without an installation. So you can compile against vatSys on a computer that does not have vatSys (for example, a build server). To download a new version of vatSys, delete the directory. Windows only. |
 | `ExtensionBuildTasks.Pack` | Makes `{extensionName}.{version}.vsext` from the output directory. The directory must contain `extension.json`. The `extension.json` in the package gets the version that you give (a SemVer 2.0 version). The file in the output directory does not change. |
-| `ExtensionBuildTasks.Install` | Copies the extension to `{plugins directory}\{directoryName}`. The manifest is copied as it is, with the version that it already has. |
-| `ExtensionBuildTasks.Uninstall` | Deletes `{plugins directory}\{directoryName}`. |
+| `ExtensionBuildTasks.Install` | Copies a `.vsext` package to `{plugins directory}\{fileName}.vsext`. If the file exists, the package replaces it. Use the same file name for each build, so that **Reload** in the Extension Manager loads the new build. The extension host does not load an extension from a directory. |
+| `ExtensionBuildTasks.Uninstall` | Deletes `{plugins directory}\{fileName}.vsext`. |
 
 We recommend these names for the release files, so that users can see which file is which:
 

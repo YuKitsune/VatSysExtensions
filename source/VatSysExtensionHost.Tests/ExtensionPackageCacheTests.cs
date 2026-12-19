@@ -1,5 +1,4 @@
 using System.IO;
-using System.IO.Compression;
 using Shouldly;
 
 namespace VatSysExtensionHost.Tests;
@@ -107,14 +106,6 @@ public sealed class ExtensionPackageCacheTests : IDisposable
     // Makes a .vsext file that contains the files
     string CreatePackage(params (string Path, string Contents)[] files)
     {
-        var packagePath = Path.Combine(_packages.Path, $"{Guid.NewGuid():N}{ExtensionPackageCache.PackageExtension}");
-        using var archive = ZipFile.Open(packagePath, ZipArchiveMode.Create);
-        foreach (var file in files)
-        {
-            using var writer = new StreamWriter(archive.CreateEntry(file.Path).Open());
-            writer.Write(file.Contents);
-        }
-
-        return packagePath;
+        return TestExtensions.CreatePackage(_packages.Path, files);
     }
 }

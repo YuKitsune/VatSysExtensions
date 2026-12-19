@@ -33,21 +33,15 @@ static class ExtensionLocations
     }
 
     /// <summary>
-    /// Finds the extensions in a directory: each <c>.vsext</c> file, and each subdirectory that has an
-    /// <c>extension.json</c> file.
+    /// Finds the extensions in a directory: each <c>.vsext</c> file.
     /// </summary>
-    /// <returns>The paths of the <c>.vsext</c> files and the <c>extension.json</c> files.</returns>
+    /// <returns>The paths of the <c>.vsext</c> files.</returns>
     public static IEnumerable<string> FindExtensions(string directory)
     {
         if (!Directory.Exists(directory))
             return [];
 
-        var packages = Directory.GetFiles(directory, $"*{ExtensionPackageCache.PackageExtension}");
-        var manifests = Directory.GetDirectories(directory)
-            .Select(d => Path.Combine(d, ExtensionManifest.FileName))
-            .Where(File.Exists);
-
-        return packages.Concat(manifests);
+        return Directory.GetFiles(directory, $"*{ExtensionPackageCache.PackageExtension}");
     }
 
     /// <summary>

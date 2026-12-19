@@ -85,46 +85,41 @@ public static class ExtensionBuildTasks
     }
 
     /// <summary>
-    /// Copies the extension to <c>{pluginsDirectory}\{directoryName}</c>. The extension host loads it when vatSys
-    /// starts. See <see cref="GetPluginsDirectory"/> for the plugins directory.
+    /// Copies the extension package to <c>{pluginsDirectory}\{fileName}.vsext</c>. If the file exists, it will be replaced.
+    /// The extension host loads the package when vatSys starts. The extension can be reloaded from the Extension Manager.
+    /// See <see cref="GetPluginsDirectory"/> for the plugins directory.
     /// </summary>
-    /// <param name="extensionDirectory">
-    /// The directory that contains <c>extension.json</c> and the extension files.
+    /// <param name="packagePath">The <c>.vsext</c> file of the extension.</param>
+    /// <param name="fileName">
+    /// The name of the package file in the plugins directory, without <c>.vsext</c>. Use the same name for each build,
+    /// so that Reload loads the new build.
     /// </param>
-    /// <param name="directoryName">The name of the directory of the extension in the plugins directory.</param>
     /// <param name="profileName">
     /// The name of the vatSys profile, or <c>null</c> to install the extension for all the profiles.
     /// </param>
-    /// <returns>The directory that the extension was installed to.</returns>
+    /// <returns>The path of the package in the plugins directory.</returns>
     /// <exception cref="UnauthorizedAccessException">
     /// Windows does not allow the change. Usually, the vatSys directory is in Program Files, and the build must run as
     /// an administrator.
     /// </exception>
     [SupportedOSPlatform("windows")]
-    public static AbsolutePath Install(
-        AbsolutePath extensionDirectory,
-        string directoryName,
-        string? profileName = null)
+    public static AbsolutePath Install(AbsolutePath packagePath, string fileName, string? profileName = null)
     {
-        ReadIdAndVersion(extensionDirectory);
+        if (!packagePath.FileExists())
+            throw new FileNotFoundException($"Cannot find the package {packagePath}");
 
-        var installDirectory = GetPluginsDirectory(profileName) / directoryName;
-        RunWithFileAccess(installDirectory, () =>
-        {
-            installDirectory.CreateOrCleanDirectory();
-            foreach (var file in extensionDirectory.GetFiles())
-                file.CopyToDirectory(installDirectory, ExistsPolicy.MergeAndOverwrite);
-        });
+        var installPath = GetPluginsDirectory(profileName) / $"{fileName}{PackageExtension}";
+        RunWithFileAccess(installPath, () => packagePath.Copy(installPath, ExistsPolicy.FileOverwrite));
 
-        Log.Information("Extension installed to {InstallDirectory}", installDirectory);
-        return installDirectory;
+        Log.Information("Extension installed to {InstallPath}", installPath);
+        return installPath;
     }
 
     /// <summary>
-    /// Deletes <c>{pluginsDirectory}\{directoryName}</c>. See <see cref="GetPluginsDirectory"/> for the plugins
+    /// Deletes <c>{pluginsDirectory}\{fileName}.vsext</c>. See <see cref="GetPluginsDirectory"/> for the plugins
     /// directory.
     /// </summary>
-    /// <param name="directoryName">The name of the directory of the extension in the plugins directory.</param>
+    /// <param name="fileName">The name of the package file in the plugins directory, without <c>.vsext</c>.</param>
     /// <param name="profileName">
     /// The name of the vatSys profile, or <c>null</c> to uninstall the extension for all the profiles.
     /// </param>
@@ -133,11 +128,11 @@ public static class ExtensionBuildTasks
     /// an administrator.
     /// </exception>
     [SupportedOSPlatform("windows")]
-    public static void Uninstall(string directoryName, string? profileName = null)
+    public static void Uninstall(string fileName, string? profileName = null)
     {
-        var installDirectory = GetPluginsDirectory(profileName) / directoryName;
-        RunWithFileAccess(installDirectory, () => installDirectory.DeleteDirectory());
-        Log.Information("Extension uninstalled from {InstallDirectory}", installDirectory);
+        var installPath = GetPluginsDirectory(profileName) / $"{fileName}{PackageExtension}";
+        RunWithFileAccess(installPath, () => installPath.DeleteFile());
+        Log.Information("Extension uninstalled from {InstallPath}", installPath);
     }
 
     /// <summary>
@@ -180,7 +175,7 @@ public static class ExtensionBuildTasks
     }
 
     // Usually, the vatSys directory is in Program Files. Only an administrator can change the files in it.
-    static void RunWithFileAccess(AbsolutePath directory, Action action)
+    static void RunWithFileAccess(AbsolutePath path, Action action)
     {
         try
         {
@@ -189,33 +184,9 @@ public static class ExtensionBuildTasks
         catch (UnauthorizedAccessException ex)
         {
             throw new UnauthorizedAccessException(
-                $"Cannot change {directory}: {ex.Message} Run the build again as an administrator, or install the " +
+                $"Cannot change {path}: {ex.Message} Run the build again as an administrator, or install the " +
                 "extension to a profile.",
                 ex);
         }
     }
-
-    // Checks that the directory has a manifest with an ID and a version, so that a broken build is not installed
-    static (string Id, string Version) ReadIdAndVersion(AbsolutePath extensionDirectory)
-    {
-        var manifestPath = extensionDirectory / ManifestFileName;
-        if (!manifestPath.FileExists())
-            throw new FileNotFoundException($"{extensionDirectory} has no {ManifestFileName}");
-
-        using var document = JsonDocument.Parse(File.ReadAllText(manifestPath));
-        var id = GetString(document.RootElement, "id");
-        var version = GetString(document.RootElement, "version");
-        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(version))
-            throw new InvalidDataException($"{manifestPath} must have an id and a version");
-
-        if (version.Contains('$'))
-            throw new InvalidDataException($"{manifestPath} has the version {version}. Write the version of the extension in the manifest.");
-
-        return (id, version);
-    }
-
-    static string? GetString(JsonElement element, string propertyName) =>
-        element.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString()
-            : null;
 }

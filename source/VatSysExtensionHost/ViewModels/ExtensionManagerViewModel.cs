@@ -144,7 +144,7 @@ public partial class ExtensionManagerViewModel : ObservableObject, IDisposable
             using var dialog = new OpenFileDialog
             {
                 Title = "Add Extension",
-                Filter = $"Extensions (*{ExtensionPackageCache.PackageExtension}; {ExtensionManifest.FileName})|*{ExtensionPackageCache.PackageExtension};{ExtensionManifest.FileName}",
+                Filter = $"Extensions (*{ExtensionPackageCache.PackageExtension})|*{ExtensionPackageCache.PackageExtension}",
                 CheckFileExists = true
             };
 

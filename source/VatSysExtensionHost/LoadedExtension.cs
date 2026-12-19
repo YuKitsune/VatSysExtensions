@@ -34,7 +34,7 @@ public enum ExtensionState
 /// </para>
 /// </remarks>
 /// <param name="manifest">The manifest of the extension.</param>
-/// <param name="sourcePath">The <c>.vsext</c> file or the <c>extension.json</c> file that the extension came from.</param>
+/// <param name="sourcePath">The <c>.vsext</c> file that the extension came from.</param>
 sealed class LoadedExtension(ExtensionManifest manifest, string sourcePath)
 {
     // Do not change these names. They are the contract with all the copies of VatSysExtensions.
@@ -61,7 +61,7 @@ sealed class LoadedExtension(ExtensionManifest manifest, string sourcePath)
     public ExtensionManifest Manifest { get; } = manifest;
 
     /// <summary>
-    /// The <c>.vsext</c> file or the <c>extension.json</c> file that the extension came from. A reload reads it again.
+    /// The <c>.vsext</c> file that the extension came from. A reload reads it again.
     /// </summary>
     public string SourcePath { get; } = sourcePath;
 

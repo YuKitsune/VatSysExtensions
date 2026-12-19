@@ -223,6 +223,12 @@ class Build : FalloutBuild
             {
                 foreach (var configuration in configurations)
                 {
+                    if (build.IsExtension)
+                    {
+                        ExtensionBuildTasks.Uninstall(GetPluginDirectoryName(build.Name, configuration), ProfileName);
+                        continue;
+                    }
+
                     var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(build.Name, configuration);
                     pluginDirectory.DeleteDirectory();
                     Log.Information("Plugin uninstalled from {Directory}", pluginDirectory);
@@ -238,6 +244,21 @@ class Build : FalloutBuild
         {
             foreach (var build in GetBuildsToInstall())
             {
+                // vatSys locks the DLL files in the plugins directories until it closes, but it does not lock a package.
+                // So the extension host can reload a new build of the extension while vatSys runs.
+                if (build.IsExtension)
+                {
+                    var installPackageDirectory = TemporaryDirectory / "install" / build.Name;
+                    installPackageDirectory.CreateOrCleanDirectory();
+                    var package = ExtensionBuildTasks.Pack(
+                        GetPluginBuildOutputDirectory(build.Name),
+                        installPackageDirectory,
+                        build.Name,
+                        GetSemanticVersion());
+                    ExtensionBuildTasks.Install(package, GetPluginDirectoryName(build.Name, Configuration), ProfileName);
+                    continue;
+                }
+
                 // CreateOrCleanDirectory also creates the parent directories
                 var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(build.Name, Configuration);
                 pluginDirectory.CreateOrCleanDirectory();

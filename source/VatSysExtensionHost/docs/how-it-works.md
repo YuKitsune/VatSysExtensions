@@ -3,7 +3,7 @@
 This document gives the technical details of the extension host.
 To install and use it, see the [README](../README.md).
 
-## Extension directories
+## Extension packages
 
 The extension host loads the extensions from these directories:
 
@@ -12,7 +12,7 @@ The extension host loads the extensions from these directories:
 | `<profile>\Plugins` | Only that profile. |
 | `<vatSys directory>\bin\Plugins` | All the profiles. |
 
-An extension is a `.vsext` package, or a directory that contains an `extension.json` file and the extension files.
+An extension is a `.vsext` package.
 The extension host searches the directories in the sequence of the table.
 If two directories contain the same version of an extension, the extension host uses the first one.
 
@@ -50,10 +50,10 @@ When you disable an extension, the extension host also disables the extensions t
 
 ## Load a new build
 
-The extension host does not lock the extension files.
+The extension host does not lock the `.vsext` file.
 To try a change:
 
-1. Build the extension.
+1. Build the extension, and replace the `.vsext` file with the new package. The `InstallExtension` target of the [template](https://github.com/YuKitsune/VatSysExtensionTemplate) does this.
 2. Select the extension, and click **Reload**.
 
 To compare a change with the old build, click **Add Extension**, and select the new build. 

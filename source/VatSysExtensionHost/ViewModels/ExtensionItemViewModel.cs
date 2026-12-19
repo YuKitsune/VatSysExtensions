@@ -58,11 +58,7 @@ public partial class ExtensionItemViewModel : ObservableObject
         Developer = extension.Developer ?? "Unknown";
         Id = extension.Id;
         Version = extension.Version.ToFullString();
-        var isPackage = string.Equals(
-            Path.GetExtension(extension.SourcePath),
-            ExtensionPackageCache.PackageExtension,
-            StringComparison.OrdinalIgnoreCase);
-        Source = isPackage ? extension.SourcePath : Path.GetDirectoryName(extension.SourcePath);
+        Source = extension.SourcePath;
         Refresh();
     }
 
@@ -77,7 +73,7 @@ public partial class ExtensionItemViewModel : ObservableObject
     public string Version { get; }
 
     /// <summary>
-    /// The <c>.vsext</c> file of the extension, or the directory of the extension if it is not a package.
+    /// The <c>.vsext</c> file of the extension.
     /// </summary>
     public string Source { get; }
 
@@ -171,13 +167,13 @@ public partial class ExtensionItemViewModel : ObservableObject
         }
     }
 
-    // Opens the source in Explorer. For a package, Explorer selects the file.
+    // Opens Explorer, and selects the package. If the package was deleted, Explorer opens its directory.
     [RelayCommand]
     void OpenFileLocation()
     {
         try
         {
-            var arguments = File.Exists(Source) ? $"/select,\"{Source}\"" : $"\"{Source}\"";
+            var arguments = File.Exists(Source) ? $"/select,\"{Source}\"" : $"\"{Path.GetDirectoryName(Source)}\"";
             Process.Start("explorer.exe", arguments);
         }
         catch (Exception ex)
