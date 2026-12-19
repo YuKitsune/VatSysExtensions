@@ -36,6 +36,8 @@ public static class ExtensionBuildTasks
     /// The version of the extension. It must be a SemVer 2.0 version (for example, <c>1.2.3</c> or <c>1.2.3-beta.1</c>).
     /// </param>
     /// <returns>The path of the package: <c>{extensionName}.{version}.vsext</c>.</returns>
+    // TODO: Take the path of the package as a parameter, in place of the package directory and the extension name. Then the
+    //  build has the only copy of the package name, and it can give the same path to Install (breaking change).
     public static AbsolutePath Pack(
         AbsolutePath extensionDirectory,
         AbsolutePath packageDirectory,
