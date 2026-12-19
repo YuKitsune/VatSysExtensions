@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using VatSysExtensionHost.ViewModels;
 
 namespace VatSysExtensionHost.Views;
@@ -13,11 +14,17 @@ public partial class ExtensionManager : UserControl
         InitializeComponent();
         DataContext = viewModel;
 
-        // Show the newest log entry
+        // Show the newest log entry.
+        // The list can get the change after this handler. If the handler scrolls the list before the list has the new
+        // item, WPF throws an exception (ItemContainerGenerator.Verify), and vatSys stops. So scroll when the list has
+        // the new item.
         viewModel.LogEntries.CollectionChanged += (_, e) =>
         {
-            if (e.Action == NotifyCollectionChangedAction.Add && e.NewItems is { Count: > 0 })
-                LogList.ScrollIntoView(e.NewItems[e.NewItems.Count - 1]);
+            if (e.Action != NotifyCollectionChangedAction.Add || e.NewItems is not { Count: > 0 })
+                return;
+
+            var newestEntry = e.NewItems[e.NewItems.Count - 1];
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => LogList.ScrollIntoView(newestEntry)));
         };
     }
 
