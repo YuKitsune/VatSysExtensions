@@ -1,6 +1,9 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
+using System.Windows.Media;
 using VatSysExtensions.Controls;
 
 namespace EurocatMenusExtension.Views;
@@ -378,9 +381,46 @@ static class PopupMenu
         popup.StaysOpen = false;
         popup.Child = new TextEntry(item.Title, item.MaxLength, item.IsUpperCase, submit, () => popup.IsOpen = false);
 
+        TakeWin32Focus(target, popup);
         BindTarget(target, popup);
         popup.IsOpen = true;
     }
+
+    // The popup window never gets the Win32 keyboard focus, thus Windows sends the keys to the window that has it.
+    // If that window is a WPF window (the menu bar host), WPF sends the keys to the focused text box in the popup. If it
+    // is a WinForms window (for example, after a click on the menu bar), the text box gets no keys. Thus, give the
+    // Win32 focus to the WPF window of the menu bar while the popup is open, and give it back when the popup closes.
+    static void TakeWin32Focus(Visual target, Popup popup)
+    {
+        if (PresentationSource.FromVisual(target) is not HwndSource menuSource)
+            return;
+
+        var previousFocus = GetFocus();
+        if (previousFocus == menuSource.Handle)
+            return;
+
+        SetFocus(menuSource.Handle);
+        popup.Closed += RestoreFocus;
+
+        void RestoreFocus(object sender, EventArgs e)
+        {
+            popup.Closed -= RestoreFocus;
+
+            // Do not take the focus from a window that got it while the popup was open
+            if (GetFocus() == menuSource.Handle && IsWindow(previousFocus))
+                SetFocus(previousFocus);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    static extern IntPtr GetFocus();
+
+    [DllImport("user32.dll")]
+    static extern IntPtr SetFocus(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool IsWindow(IntPtr hWnd);
 
     sealed class MenuContext(Popup menu, ToggleButton target, PlacementMode placement, bool staysOpenOnClick)
     {
