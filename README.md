@@ -26,6 +26,7 @@
 | [`VatSysExtensions.Wpf`](source/VatSysExtensions.Wpf) | Support for WPF views in vatSys windows. |
 | [`VatSysExtensions.Messaging`](source/VatSysExtensions.Messaging) | Inter-plugin messaging. |
 | [`VatSysExtensions.Messaging.MediatR`](source/VatSysExtensions.Messaging.MediatR) | MediatR support for inter-plugin messaging. |
+| [`VatSysExtensions.Alerts`](source/VatSysExtensions.Alerts) | Custom alerts, shown in the labels and the strips with the alerts of vatSys. |
 | [`VatSysExtensions.Hosting`](source/VatSysExtensions.Hosting) | SDK for creating [vatSys Extensions](source/VatSysExtensions.Hosting/README.md#what-is-an-extension). |
 | [`VatSysExtensions.Fallout`](source/VatSysExtensions.Fallout) | [Fallout](https://github.com/Fallout-build/Fallout) build tasks for packaging and installing extensions. |
 
@@ -36,6 +37,7 @@
 | [vatSys Extension Host](source/VatSysExtensionHost) | The vatSys plugin that loads extensions. |
 | [Tag List](source/TagListExtension) | An example extension that shows quick tags in a list. |
 | [Eurocat Menus](source/EurocatMenusExtension) | An example extension that replaces the vatSys menu bar with a Eurocat-like menu. |
+| [ETO Alert](source/EtoAlertExtension) | An example extension that raises an alert when a pilot estimate differs from the estimate of vatSys. |
 
 ## Installation
 
@@ -46,7 +48,7 @@ Add the packages that you need to your project.
 dotnet add package VatSysExtensions.Wpf
 ```
 
-The packages target .NET Framework 4.7.2. `VatSysExtensions.Core` and `VatSysExtensions.Wpf` reference `vatSys.exe`.
+The packages target .NET Framework 4.7.2. `VatSysExtensions.Core`, `VatSysExtensions.Wpf`, and `VatSysExtensions.Alerts` reference `vatSys.exe`.
 Set the `VatSysExePath` MSBuild property to the path of `vatSys.exe` if vatSys is not installed in the default location.
 
 > [!IMPORTANT]

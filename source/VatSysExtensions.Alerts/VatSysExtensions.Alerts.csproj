@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <PackageId>VatSysExtensions.Alerts</PackageId>
+    <Title>vatSys Extensions Alerts</Title>
+    <Description>Custom alerts for vatSys plugins, shown in the labels and the strips as the alerts of vatSys.</Description>
+    <PackageTags>vatsys;vatsim;plugin;alerts</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VatSysExtensions.Alerts.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Do not merge 0Harmony.dll into the plugin: the copies of Harmony share their state through it -->
+    <PackageReference Include="Lib.Harmony" Version="2.3.6" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.1" />
+    <PackageReference Include="Polyfill" Version="11.4.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="vatSys">
+      <HintPath>$(VatSysExePath)</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

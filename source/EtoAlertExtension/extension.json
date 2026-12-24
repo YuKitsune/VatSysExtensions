@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "dev.eoinmotherway.eto-alert",
+  "name": "ETO Alert",
+  "version": "0.0.0",
+  "developer": "Eoin Motherway",
+  "description": "Raises an ETO alert when a pilot estimate (PETO) differs from the estimate of vatSys.",
+  "license": "MIT",
+  "links": {
+    "homepage": "https://github.com/YuKitsune/VatSysExtensions"
+  },
+  "entryAssembly": "EtoAlertExtension.dll"
+}

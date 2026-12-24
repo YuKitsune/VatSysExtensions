@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net472</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+    </PropertyGroup>
+
+    <!--
+        The default build is an extension. With -p:BuildAsPlugin=true, the build is a normal vatSys plugin: the PLUGIN
+        symbol adds the Plugin class, and the assembly is EtoAlertPlugin.
+    -->
+    <PropertyGroup Condition="'$(BuildAsPlugin)' == 'true'">
+        <DefineConstants>$(DefineConstants);PLUGIN</DefineConstants>
+        <AssemblyName>EtoAlertPlugin</AssemblyName>
+    </PropertyGroup>
+
+    <!-- The strip patch uses the SharpDX assemblies of vatSys -->
+    <PropertyGroup>
+        <VatSysBinPath>$([System.IO.Path]::GetDirectoryName($(VatSysExePath)))</VatSysBinPath>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\VatSysExtensions.Alerts\VatSysExtensions.Alerts.csproj" />
+        <ProjectReference Include="..\VatSysExtensions.Core\VatSysExtensions.Core.csproj" />
+        <ProjectReference Include="..\VatSysExtensions.Hosting\VatSysExtensions.Hosting.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Lib.Harmony" Version="2.3.6" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.1" />
+        <!-- Reads settings.json -->
+        <PackageReference Include="System.Text.Json" Version="10.0.1" />
+        <PackageReference Include="Polyfill" Version="11.4.5">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Reference Include="System.ComponentModel.Composition" />
+        <Reference Include="System.Windows.Forms" />
+        <Reference Include="SharpDX">
+            <HintPath>$(VatSysBinPath)\SharpDX.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+        <Reference Include="SharpDX.Direct2D1">
+            <HintPath>$(VatSysBinPath)\SharpDX.Direct2D1.dll</HintPath>
+            <Private>False</Private>
+        </Reference>
+        <Reference Include="vatSys">
+            <HintPath>$(VatSysExePath)</HintPath>
+            <Private>False</Private>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Only an extension needs the manifest -->
+        <None Update="extension.json" CopyToOutputDirectory="PreserveNewest" Condition="'$(BuildAsPlugin)' != 'true'" />
+        <None Update="settings.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>
