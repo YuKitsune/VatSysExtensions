@@ -115,6 +115,20 @@ public class VatSysInternals(Form mainForm) : IDisposable
     }
 
     /// <summary>
+    /// Deletes the private message window and removes its item from the vatSys Messages menu, the same as a middle click
+    /// on the item. vatSys does this when the mouse button is released, and does not make it public.
+    /// </summary>
+    /// <param name="privateMessageItem">The item of the recipient in the vatSys Messages menu.</param>
+    public void RemovePrivateMessage(ToolStripMenuItem privateMessageItem)
+    {
+        Reflection.InvokeMethod(
+            mainForm,
+            "pm_MouseUp",
+            privateMessageItem,
+            new MouseEventArgs(MouseButtons.Middle, 1, 0, 0, 0));
+    }
+
+    /// <summary>
     /// Opens the vatSys Time menu at the mouse position, the same as a click on the clock in the vatSys menu bar.
     /// </summary>
     public void OpenTimeMenu() => ClickClock(MouseButtons.Left);

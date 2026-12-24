@@ -253,7 +253,10 @@ public class BottomMenuItemFactory(
                 replacements[recipient] = new PopupMenuItem(
                     privateMessageItem.Text,
                     () => Run(() => OpenPrivateMessage(privateMessageItem)),
-                    unreadCount: privateMessageItem.Tag is int count ? count : 0);
+                    unreadCount: privateMessageItem.Tag is int count ? count : 0,
+
+                    // A middle click deletes the private message window, and removes the recipient from the menu
+                    remove: () => Run(() => vatSysInternals.RemovePrivateMessage(privateMessageItem)));
             }
 
             return vatSysMenu.GetPopupMenuItems(messagesItem, replacements);

@@ -9,7 +9,8 @@ public class PopupMenuItem(
     Func<bool>? isChecked = null,
     bool isEnabled = true,
     IReadOnlyList<PopupMenuItem>? children = null,
-    int unreadCount = 0)
+    int unreadCount = 0,
+    Action? remove = null)
 {
     /// <summary>
     /// An item that separates groups of items. The popup menu shows it as a blank button.
@@ -41,6 +42,12 @@ public class PopupMenuItem(
     public string Header { get; } = header;
 
     public Action? Click { get; } = click;
+
+    /// <summary>
+    /// The action of a middle click, or <c>null</c> if a middle click does nothing. A middle click removes the item
+    /// from the open menu (for example, a private message recipient in Messages, the same as in vatSys).
+    /// </summary>
+    public Action? Remove { get; } = remove;
 
     public bool IsEnabled { get; } = isEnabled;
 

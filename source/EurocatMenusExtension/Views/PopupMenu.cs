@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using VatSysExtensions.Controls;
@@ -174,6 +175,20 @@ static class PopupMenu
             button.SetResourceReference(FrameworkElement.StyleProperty, "PopupMenuItemStyle");
             stack.Children.Add(button);
             itemButtons.Add(button);
+
+            // The menu stays open, the same as the vatSys Messages menu after a middle click on a recipient
+            if (item.Remove is { } remove)
+            {
+                button.MouseUp += (_, e) =>
+                {
+                    if (e.ChangedButton != MouseButton.Middle)
+                        return;
+
+                    e.Handled = true;
+                    remove();
+                    stack.Children.Remove(button);
+                };
+            }
 
             if (item.Children.Count > 0)
             {
