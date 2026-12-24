@@ -29,11 +29,13 @@
         "CompilePlugin",
         "FindVatSys",
         "Install",
+        "InstallExamples",
         "Pack",
         "PackagePlugin",
         "Publish",
         "Release",
         "RepackPlugin",
+        "Test",
         "Uninstall"
       ]
     },
@@ -129,6 +131,10 @@
           "description": "GitHub token for creating releases",
           "default": "Secrets must be entered via 'fallout :secrets [profile]'"
         },
+        "InstallExamplesAsPlugins": {
+          "type": "boolean",
+          "description": "Install the plugin builds of the examples, in place of the extension builds"
+        },
         "NuGetApiKey": {
           "type": "string",
           "description": "Short-lived API key from nuget.org trusted publishing",
@@ -140,7 +146,7 @@
         },
         "VatSysPath": {
           "type": "string",
-          "description": "Path to vatSys.exe. If empty, the build downloads vatSys"
+          "description": "Path to vatSys.exe. If empty, the build uses the vatSys that is installed, or downloads vatSys"
         }
       }
     },

@@ -7,6 +7,7 @@ using Fallout.Common;
 using Fallout.Common.CI.GitHubActions;
 using Fallout.Common.Git;
 using Fallout.Common.IO;
+using Fallout.Common.Tooling;
 using Fallout.Common.Tools.DotNet;
 using Fallout.Common.Tools.Git;
 using Fallout.Common.Tools.GitHub;
@@ -62,6 +63,7 @@ class Build : FalloutBuild
     // The NuGet packages. Each name is the name of the project directory and the project.
     static readonly string[] Libraries =
     [
+        "VatSysExtensions.Alerts",
         "VatSysExtensions.Core",
         "VatSysExtensions.Hosting",
         "VatSysExtensions.Messaging",
@@ -73,7 +75,7 @@ class Build : FalloutBuild
     // with the other libraries into the same output directory.
     static readonly string[] BuildLibraries = ["VatSysExtensions.Fallout"];
     // The test projects. Each name is the name of the project directory and the project.
-    static readonly string[] TestProjects = ["VatSysExtensionHost.Tests"];
+    static readonly string[] TestProjects = ["VatSysExtensionHost.Tests", "VatSysExtensions.Alerts.Tests"];
 
     AbsolutePath BuildOutputDirectory => TemporaryDirectory / "build";
     AbsolutePath PackageOutputDirectory => TemporaryDirectory / "package";
@@ -90,7 +92,9 @@ class Build : FalloutBuild
         new("EurocatMenusExtension", "EurocatMenusExtension", IsExtension: true),
         new("EurocatMenusExtension", "EurocatMenusPlugin", IsExtension: false, BuildAsPlugin: true),
         new("TagListExtension", "TagListExtension", IsExtension: true),
-        new("TagListExtension", "TagListPlugin", IsExtension: false, BuildAsPlugin: true)
+        new("TagListExtension", "TagListPlugin", IsExtension: false, BuildAsPlugin: true),
+        new("EtoAlertExtension", "EtoAlertExtension", IsExtension: true),
+        new("EtoAlertExtension", "EtoAlertPlugin", IsExtension: false, BuildAsPlugin: true)
     ];
 
     [Parameter("Install the plugin builds of the examples, in place of the extension builds")]
@@ -178,31 +182,7 @@ class Build : FalloutBuild
         .Executes(() =>
         {
             foreach (var build in PluginBuilds)
-            {
-                var outputDirectory = GetPluginBuildOutputDirectory(build.Name);
-                Log.Information(
-                    "Building {Plugin} with configuration {Configuration} to {OutputDirectory}",
-                    build.Name,
-                    Configuration,
-                    outputDirectory);
-
-                DotNetTasks.DotNetBuild(s =>
-                {
-                    s = s
-                        .SetProjectFile(GetProjectPath(build.Project))
-                        .SetConfiguration(Configuration)
-                        .SetOutputDirectory(outputDirectory)
-                        .SetProperty("VatSysExePath", VatSysExePath)
-                        .SetProperty("BuildAsPlugin", build.BuildAsPlugin);
-
-                    // The plugin build has a different assembly name. Give it its own obj directory, so that it does
-                    // not use the files that WPF generated for the extension build. The path is relative, thus each
-                    // project (also the referenced libraries) gets its own directory.
-                    return build.BuildAsPlugin
-                        ? s.SetProperty("IntermediateOutputPath", $@"obj\{build.Name}\")
-                        : s;
-                });
-            }
+                CompilePluginBuild(build);
         });
 
     Target RepackPlugin => _ => _
@@ -218,22 +198,8 @@ class Build : FalloutBuild
         .Description("Uninstalls the plugins and the extensions from the profile, or from the vatSys plugins directory.")
         .Executes(() => RunWithFileAccess(() =>
         {
-            Configuration[] configurations = [Configuration.Debug, Configuration.Release];
             foreach (var build in PluginBuilds)
-            {
-                foreach (var configuration in configurations)
-                {
-                    if (build.IsExtension)
-                    {
-                        ExtensionBuildTasks.Uninstall(GetPluginDirectoryName(build.Name, configuration), ProfileName);
-                        continue;
-                    }
-
-                    var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(build.Name, configuration);
-                    pluginDirectory.DeleteDirectory();
-                    Log.Information("Plugin uninstalled from {Directory}", pluginDirectory);
-                }
-            }
+                UninstallBuild(build);
         }));
 
     Target Install => _ => _
@@ -244,18 +210,9 @@ class Build : FalloutBuild
         {
             foreach (var build in GetBuildsToInstall())
             {
-                // vatSys locks the DLL files in the plugins directories until it closes, but it does not lock a package.
-                // So the extension host can reload a new build of the extension while vatSys runs.
                 if (build.IsExtension)
                 {
-                    var installPackageDirectory = TemporaryDirectory / "install" / build.Name;
-                    installPackageDirectory.CreateOrCleanDirectory();
-                    var package = ExtensionBuildTasks.Pack(
-                        GetPluginBuildOutputDirectory(build.Name),
-                        installPackageDirectory,
-                        build.Name,
-                        GetSemanticVersion());
-                    ExtensionBuildTasks.Install(package, GetPluginDirectoryName(build.Name, Configuration), ProfileName);
+                    InstallExtensionBuild(build);
                     continue;
                 }
 
@@ -269,6 +226,37 @@ class Build : FalloutBuild
                 Log.Information("Plugin installed to {PluginDirectory}", pluginDirectory);
             }
         }));
+
+    // Builds and installs only the extension builds of the examples. The host and the other installed extensions stay
+    // as they are. vatSys does not lock a package, thus this target can run while vatSys runs, and the extension host
+    // can reload the new builds.
+    Target InstallExamples => _ => _
+        .Description("Installs only the example extensions to the profile, or to the vatSys plugins directory.")
+        .DependsOn(FindVatSys)
+        .Executes(() =>
+        {
+            var examples = ExampleExtensionBuilds.ToList();
+            foreach (var build in examples)
+            {
+                CompilePluginBuild(build);
+                RepackPluginAssembly(build.Name);
+            }
+
+            RunWithFileAccess(() =>
+            {
+                // Do not install both builds of an example, because they use the same mailbox, and vatSys would run
+                // both. vatSys locks the files of a plugin build that it loaded, thus close vatSys first if a plugin
+                // build is installed.
+                foreach (var build in PluginBuilds.Where(build => build.BuildAsPlugin))
+                    UninstallBuild(build);
+
+                foreach (var build in examples)
+                {
+                    UninstallBuild(build);
+                    InstallExtensionBuild(build);
+                }
+            });
+        });
 
     Target PackagePlugin => _ => _
         .Description("Bundles each extension into a .vsext package, and each other plugin into a zip archive.")
@@ -380,6 +368,68 @@ class Build : FalloutBuild
             ? !InstallExamplesAsPlugins
             : !build.BuildAsPlugin || InstallExamplesAsPlugins);
 
+    // The extension builds of the examples. The host is not an extension.
+    IEnumerable<PluginBuild> ExampleExtensionBuilds => PluginBuilds.Where(build => build.IsExtension);
+
+    void CompilePluginBuild(PluginBuild build)
+    {
+        var outputDirectory = GetPluginBuildOutputDirectory(build.Name);
+        Log.Information(
+            "Building {Plugin} with configuration {Configuration} to {OutputDirectory}",
+            build.Name,
+            Configuration,
+            outputDirectory);
+
+        DotNetTasks.DotNetBuild(s =>
+        {
+            s = s
+                .SetProjectFile(GetProjectPath(build.Project))
+                .SetConfiguration(Configuration)
+                .SetOutputDirectory(outputDirectory)
+                .SetProperty("VatSysExePath", VatSysExePath)
+                .SetProperty("BuildAsPlugin", build.BuildAsPlugin);
+
+            // The plugin build has a different assembly name. Give it its own obj directory, so that it does
+            // not use the files that WPF generated for the extension build. The path is relative, thus each
+            // project (also the referenced libraries) gets its own directory.
+            return build.BuildAsPlugin
+                ? s.SetProperty("IntermediateOutputPath", $@"obj\{build.Name}\")
+                : s;
+        });
+    }
+
+    // vatSys locks the DLL files in the plugins directories until it closes, but it does not lock a package.
+    // So the extension host can reload a new build of the extension while vatSys runs.
+    void InstallExtensionBuild(PluginBuild build)
+    {
+        var installPackageDirectory = TemporaryDirectory / "install" / build.Name;
+        installPackageDirectory.CreateOrCleanDirectory();
+        var package = ExtensionBuildTasks.Pack(
+            GetPluginBuildOutputDirectory(build.Name),
+            installPackageDirectory,
+            build.Name,
+            GetSemanticVersion());
+        ExtensionBuildTasks.Install(package, GetPluginDirectoryName(build.Name, Configuration), ProfileName);
+    }
+
+    // Removes the Debug and the Release builds
+    void UninstallBuild(PluginBuild build)
+    {
+        Configuration[] configurations = [Configuration.Debug, Configuration.Release];
+        foreach (var configuration in configurations)
+        {
+            if (build.IsExtension)
+            {
+                ExtensionBuildTasks.Uninstall(GetPluginDirectoryName(build.Name, configuration), ProfileName);
+                continue;
+            }
+
+            var pluginDirectory = GetPluginsDirectory() / GetPluginDirectoryName(build.Name, configuration);
+            pluginDirectory.DeleteDirectory();
+            Log.Information("Plugin uninstalled from {Directory}", pluginDirectory);
+        }
+    }
+
     // Merges the dependencies of the plugin into the plugin assembly, and deletes the merged files. Harmony stays a separate
     // file, because the copies of Harmony share their state through it.
     void RepackPluginAssembly(string plugin)
@@ -410,7 +460,9 @@ class Build : FalloutBuild
             .SetInternalize(false)
             .SetParallel(true)
             .SetOutput(mainAssembly.ToString())
-            .SetLib(outputDirectory.ToString()));
+            .SetLib(outputDirectory.ToString())
+            // vatSys is not in the output directory: the projects do not copy it, because vatSys loads it
+            .AddProcessAdditionalArguments($"--lib:\"{VatSysExePath.Parent}\""));
 
         foreach (var assembly in assembliesToMerge)
             assembly.DeleteFile();
