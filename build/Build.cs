@@ -119,7 +119,12 @@ class Build : FalloutBuild
 
     Target FindVatSys => _ => _
         .Unlisted()
-        .Executes(async () => VatSysExePath = VatSysPath ?? await VatSysBuildTasks.FindOrDownloadVatSys());
+        // Keep the block body. With an expression body, the lambda returns Task<AbsolutePath>, and C# chooses
+        // Executes<T>(Func<T>), which does not wait for the task: the other targets then build before the download ends.
+        .Executes(async () =>
+        {
+            VatSysExePath = VatSysPath ?? await VatSysBuildTasks.FindOrDownloadVatSys();
+        });
 
     Target Compile => _ => _
         .Description("Compiles the libraries")
